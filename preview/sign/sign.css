@@ -1,0 +1,18 @@
+body { display: block; min-height: 100dvh; }
+#brand { max-width: 540px; margin: 0 auto; padding: 42px 16px 18px; }
+#brand img { display: block; height: 40px; width: auto; max-width: 100%; }
+#screen { max-width: 508px; margin: 0 auto 32px; padding: 22px; }
+#screen h1 { margin: 0 0 8px; font-size: 24px; }
+#screen p { margin: 10px 0; }
+#screen .form-input { max-width: 220px; display: block; margin-top: 6px; }
+.sign-controls { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+#screen.sign-panel { max-width: 1160px; margin: 22px auto; padding: 0 16px; background: none; border: 0; box-shadow: none; }
+#renter-signing-pane { height: 90dvh; border: 1px solid #cbc6ba; border-radius: 8px; overflow: hidden; background: white; color-scheme: light; }
+#renter-signing-pane iframe { width: 100%; height: 100%; border: 0; }
+@media (max-width: 768px) {
+  #brand { padding-top: 24px; }
+  #screen { margin-inline: 16px; }
+  #screen.sign-panel { margin: 0; padding: 0; }
+  #renter-signing-pane { height: 100dvh; border: 0; border-radius: 0; }
+}
+.sign-visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
