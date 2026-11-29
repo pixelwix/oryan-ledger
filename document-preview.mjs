@@ -1,5 +1,5 @@
-import {validDocumentEmail} from './document-email-address.mjs?v=2.12.5';
-import {contractFields_} from './document-fields.mjs?v=2.12.5';
+import {validDocumentEmail} from './document-email-address.mjs?v=2.12.6';
+import {contractFields_} from './document-fields.mjs?v=2.12.6';
 // Synthetic preview assets only; never a legal contract or payment receipt.
 export const previewPDF='%PDF-1.4\n% SYNTHETIC PREVIEW - NOT A CONTRACT OR RECEIPT\n%%EOF';
 export function previewDocuments(){return [

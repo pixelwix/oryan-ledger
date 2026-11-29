@@ -1,4 +1,4 @@
-import {openSigningEmbed} from '../signwell-embed.mjs?v=2.12.5';
+import {openSigningEmbed} from '../signwell-embed.mjs?v=2.12.6';
 
 let link = location.hash.slice(1);
 if (link) history.replaceState(null, '', location.pathname + location.search);

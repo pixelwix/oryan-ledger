@@ -1,7 +1,7 @@
-import paymentScreen from './screens/record-payment.mjs?v=2.12.5';
-import {readStates} from './read-states.mjs?v=2.12.5';
-import {transactionActions,transactionCommand} from './transaction-actions.mjs?v=2.12.5';
-import {issueReceiptWithProgress,mountDocuments} from './documents-ui.mjs?v=2.12.5';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.6';
+import {readStates} from './read-states.mjs?v=2.12.6';
+import {transactionActions,transactionCommand} from './transaction-actions.mjs?v=2.12.6';
+import {issueReceiptWithProgress,mountDocuments} from './documents-ui.mjs?v=2.12.6';
 const opening=new WeakSet();
 export async function transactionSheet({api,id,transactionId,action,toast,go,opener}){
  if(opening.has(api)||document.getElementById('transactionModal'))return;

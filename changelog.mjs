@@ -2,6 +2,9 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
+ {version:'2.12.6',date:'2026-11-29',title:'Signature status updates',items:[
+  'The ledger now accepts SignWell notifications so signature statuses can update sooner.'
+ ]},
  {version:'2.12.5',date:'2026-11-29',title:'Extras and signature confirmation',items:[
   'Agreements show an X next to the extras recorded on the booking. Renters still check off the items explained to them.',
   'The signing page and the booking’s Signature card check for signatures while you wait.',
