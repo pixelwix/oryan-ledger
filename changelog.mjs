@@ -2,6 +2,12 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
+ {version:'2.12.5',date:'2026-11-29',title:'Extras and signature confirmation',items:[
+  'Agreements show an X next to the extras recorded on the booking. Renters still check off the items explained to them.',
+  'The signing page and the booking’s Signature card check for signatures while you wait.',
+  'Renters can close the signing page as soon as they submit their signature. The signed agreement arrives by email after O’Ryan Event Center countersigns.',
+  'When live signing is on, Contract PDF offers a preview. The signed copy is saved after both people sign.'
+ ]},
  {version:'2.12.4',date:'2026-11-28',title:'Booking pages and account footer',items:[
   'Booking details open again. If signing cannot load, you can still view the booking.',
   'If a page fails to load, the ledger clears that page and offers a retry.',

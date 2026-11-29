@@ -1,5 +1,5 @@
-import {actions,button,card,checkbox,field,group,heading,node,statusRow} from './settings-controls.mjs?v=2.12.4';
-import {phase2Error} from './settings-phase2-format.mjs?v=2.12.4';
+import {actions,button,card,checkbox,field,group,heading,node,statusRow} from './settings-controls.mjs?v=2.12.5';
+import {phase2Error} from './settings-phase2-format.mjs?v=2.12.5';
 
 const path='/settings/email';
 

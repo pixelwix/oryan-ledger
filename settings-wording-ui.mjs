@@ -1,7 +1,7 @@
-import {actions,badge,button,card,field,group,heading,node} from './settings-controls.mjs?v=2.12.4';
-import {settingsDate} from './settings-format.mjs?v=2.12.4';
+import {actions,badge,button,card,field,group,heading,node} from './settings-controls.mjs?v=2.12.5';
+import {settingsDate} from './settings-format.mjs?v=2.12.5';
 import {editClause,emptyDocument,hasWordingChange,numbering,paragraphs,pinned,referenceLabels,sectionNames,
- tabFor,tabNames,tabs,validation,versionName,wordingError,wordingPath,wordingSnapshot,wrapSelection} from './settings-wording-format.mjs?v=2.12.4';
+ tabFor,tabNames,tabs,validation,versionName,wordingError,wordingPath,wordingSnapshot,wrapSelection} from './settings-wording-format.mjs?v=2.12.5';
 
 const timing='Changes appear on contracts created after you publish. Contracts already issued keep the wording they were created with.';
 const publicationTiming='Staff see the new wording on contracts created after publication. Issued contracts keep their wording.';

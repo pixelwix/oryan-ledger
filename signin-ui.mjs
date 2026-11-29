@@ -30,7 +30,7 @@ export function mountSignIn({ auth, assetBase = './', onRetry = () => {}, toast 
 
   function ensureCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const link = el('link', { rel: 'stylesheet', href: assetBase + 'signin.css?v=2.12.4', id: 'signinStyles' });
+    const link = el('link', { rel: 'stylesheet', href: assetBase + 'signin.css?v=2.12.5', id: 'signinStyles' });
     document.head.append(link);
   }
 

@@ -1,4 +1,4 @@
-import {openSigningEmbed} from '../signwell-embed.mjs?v=2.12.4';
+import {openSigningEmbed} from '../signwell-embed.mjs?v=2.12.5';
 
 let link = location.hash.slice(1);
 if (link) history.replaceState(null, '', location.pathname + location.search);
@@ -112,10 +112,13 @@ function verification(message) {
   code.focus();
 }
 
+const submitted = 'Your signature has been submitted. You can close this page. O’Ryan Event Center will email the signed agreement after countersigning.';
+const agreementComplete = 'Your signature has been submitted and O’Ryan Event Center has countersigned. You can close this page. The signed agreement will arrive by email.';
+
 function showOutcome(state, finished = false) {
   const messages = {
-    signed:[finished?'Thank you for signing':'You’ve already signed','The center will countersign and email you the finished copy.'],
-    completed:[finished?'Thank you for signing':'Your agreement is complete','Both parties have signed. The signed agreement is delivered by email.'],
+    signed:[finished?'Thank you for signing':'You’ve already signed',submitted],
+    completed:[finished?'Thank you for signing':'Your agreement is complete',agreementComplete],
     declined:['You declined to sign','O’Ryan Event Center has been notified.'],
     'owner-declined':['The center declined to countersign','Check your email for more information.'],
     cancelled:['This signing request was cancelled','Check your email for more information.'],
@@ -125,21 +128,22 @@ function showOutcome(state, finished = false) {
   if (messages[state]) render(...messages[state]);
   else closed();
 }
-async function confirmOutcome() {
-  render('Checking your agreement','Waiting for the signing service to confirm.');
-  try {
-    for (let attempt = 0; attempt < 19; attempt++) {
+async function confirmOutcome(signed) {
+  render('Checking your agreement',signed ? submitted : 'Waiting for the signing service to confirm your response.');
+  for (let attempt = 0; attempt <= 20; attempt++) {
+    if (attempt) await new Promise(resolve => setTimeout(resolve,15000));
+    try {
       const {state} = await call('status',session);
+      if (state === 'closed' && signed) return render('Signature submitted',submitted);
       if (state !== 'pending') return showOutcome(state,true);
-      await new Promise(resolve => setTimeout(resolve,7000));
+    } catch {
+      // A temporary network error or rate limit can clear during the wait.
     }
-    render('Your agreement is still being checked','The signing service has not confirmed the result yet.');
-    const check = button('Check again');
-    check.onclick = () => confirmOutcome();
-    screen.append(check);
-  } catch {
-    unavailable();
   }
+  render('Your agreement is still being checked',signed ? submitted : 'The signing service has not confirmed the result yet.');
+  const check = button('Check again');
+  check.onclick = () => confirmOutcome(signed);
+  screen.append(check);
 }
 async function agreement() {
   const payload = await call('agreement',session);
@@ -149,13 +153,20 @@ async function agreement() {
   panel.id = 'renter-signing-pane';
   screen.append(panel);
   let finished = false;
-  const finish = () => {
+  const finish = signed => {
     if (!finished) {
       finished = true;
-      void confirmOutcome();
+      void confirmOutcome(signed);
     }
   };
-  await openSigningEmbed(panel,payload.url,{completed:finish,declined:finish,error:unavailable});
+  const embedError = () => {
+    if (!finished) unavailable();
+  };
+  try {
+    await openSigningEmbed(panel,payload.url,{completed:()=>finish(true),declined:()=>finish(false),error:embedError});
+  } catch {
+    embedError();
+  }
 }
 
 async function start() {

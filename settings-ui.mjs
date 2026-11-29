@@ -1,14 +1,14 @@
-import {signingSettings} from './settings-signing-ui.mjs?v=2.12.4';
-import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.4';
+import {signingSettings} from './settings-signing-ui.mjs?v=2.12.5';
+import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.5';
 
-import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.4';
-import {phase2Error} from './settings-phase2-format.mjs?v=2.12.4';
-import {settingsSections as sections} from './routes.mjs?v=2.12.4';
-import {helperSettings} from './settings-helper-ui.mjs?v=2.12.4';
-import {emailSettings} from './settings-email-ui.mjs?v=2.12.4';
-import {healthSettings} from './settings-health-ui.mjs?v=2.12.4';
-import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.4';
-import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.4';
+import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.5';
+import {phase2Error} from './settings-phase2-format.mjs?v=2.12.5';
+import {settingsSections as sections} from './routes.mjs?v=2.12.5';
+import {helperSettings} from './settings-helper-ui.mjs?v=2.12.5';
+import {emailSettings} from './settings-email-ui.mjs?v=2.12.5';
+import {healthSettings} from './settings-health-ui.mjs?v=2.12.5';
+import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.5';
+import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.5';
 
 const phase2={helper:helperSettings,email:emailSettings,health:healthSettings,wording:wordingSettings,signing:signingSettings};
 const squarePath='/settings/square';

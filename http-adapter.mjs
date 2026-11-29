@@ -1,12 +1,12 @@
-import {bookingIcs} from './calendar-export.mjs?v=2.12.4';
-export {bookingIcs} from './calendar-export.mjs?v=2.12.4';
-import {exportName} from './ledger-export.mjs?v=2.12.4';
-import {balanceDueDate} from './due-date.mjs?v=2.12.4';
-import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.12.4';
-import {businessToday,localTodayOverride} from './business-date.mjs?v=2.12.4';
+import {bookingIcs} from './calendar-export.mjs?v=2.12.5';
+export {bookingIcs} from './calendar-export.mjs?v=2.12.5';
+import {exportName} from './ledger-export.mjs?v=2.12.5';
+import {balanceDueDate} from './due-date.mjs?v=2.12.5';
+import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.12.5';
+import {businessToday,localTodayOverride} from './business-date.mjs?v=2.12.5';
 // HTTP is the sole data source in this adapter. Fixture adapter is presentation/price
 // helpers only; no read fallback and no Stage 3 command transport.
-import {createLedgerApi,balance} from './adapter.mjs?v=2.12.4';
+import {createLedgerApi,balance} from './adapter.mjs?v=2.12.5';
 export function localWorkerOrigin(value){const url=new URL(value);if(url.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be a loopback HTTP origin.');return url.origin;}
 export function hostedOrigin(value){const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be an exact https origin.');return url.origin;}
 export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,fetcher=fetch,onState=()=>{},auth=null,trustedOrigin=false,today,pageOrigin=globalThis.location?.origin,clock=()=>new Date()}){
@@ -41,13 +41,14 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
   onState('error');throw Error(error?.name==='AbortError'?'Ledger request timed out.':error?.message||'Unable to load ledger.');
  }
  const normalize=r=>({...r,client:r.guest??r.client,total:r.originalPrice??(r.flags?.needsPrice?null:r.agreedPrice),financialTotal:r.agreedPrice,settled:r.status==='Settled'||!!r.settled,cancelled:r.status==='Cancelled'||!!r.cancelled});
- async function post(path,body,callTimeout=timeout,retryAuth=true,extraHeaders={}){
+ async function post(path,body,callTimeout=timeout,retryAuth=true,extraHeaders={},readResponse=response=>response.json()){
   for(let reauth=0;;reauth++){
   const headers={'Content-Type':'application/json',...extraHeaders,...await authHeaders()};
   const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),callTimeout);
   try{const response=await fetcher(new URL(path,origin),{method:'POST',body:JSON.stringify(body),headers,credentials:'omit',cache:'no-store',signal:controller.signal});
    if(auth&&(response.status===401||response.status===403)){const e=await authFailure(response);if(retryAuth&&response.status===401&&reauth<1)continue;throw e;}
-   const data=await response.json().catch(error=>{if(response.ok)throw error;return {};});if(!response.ok){const e=Error(data.error||'Unable to save ledger ('+response.status+').');e.status=response.status;throw e;}return data;}
+   if(response.ok)return await readResponse(response);
+   const data=await response.json().catch(()=>({}));const e=Error(data.error||'Unable to save ledger ('+response.status+').');e.status=response.status;throw e;}
   finally{clearTimeout(timer);}
   }
  }
@@ -59,7 +60,7 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
    catch(e){if(e.status){pending.delete(fingerprint);if(e.status===409){details.clear();renderCache=null;if(command.bookingId)await detail(command.bookingId);}}throw e;}
    finally{entry.promise=null;}})();return entry.promise;
  }
- async function detail(id){const {record,displayMeta,reminderMailEnabled,bookingEmailLink}=await get('/bookings/'+encodeURIComponent(id));details.set(id,record);return {...record,...displayMeta,reminderMailEnabled,bookingEmailLink,balance:balance(record)};}
+ async function detail(id){const {record,displayMeta,reminderMailEnabled,bookingEmailLink,contractPreviewOnly}=await get('/bookings/'+encodeURIComponent(id));details.set(id,{...record,contractPreviewOnly});return {...record,...displayMeta,contractPreviewOnly,reminderMailEnabled,bookingEmailLink,balance:balance(record)};}
  function editValues(r,values){
   const fields=['client','phone','contract','type','date','due','covers','projector','audio','bar','security','notes'];
   return {...Object.fromEntries(fields.map(k=>[k,r[k]])),total:r.total,...values};
@@ -135,6 +136,10 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
   warmDocuments:()=>post('/documents/warm',{},timeout,false),
   documents:async bookingId=>(await request('/documents',{bookingId})).documents,
   createContract:async(id,values,requestId)=>post('/documents/contract',{bookingId:id,expectedRevision:(await detail(id)).revision,values,requestId},timeout,false),
+  previewContract:(id,values,expectedRevision)=>post('/documents/contract/preview',{bookingId:id,expectedRevision,values},45000,true,{},async response=>{
+   if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw Error('Contract preview unavailable.');
+   return {blob:await response.blob(),filename:decodeURIComponent(response.headers.get('Content-Disposition')?.split("UTF-8''")[1]||'Contract-Preview.pdf')};
+  }),
   issueReceipt:(bookingId,requestId)=>post('/documents/receipt',{bookingId,requestId},timeout),
   emailBooking:(id,body,requestId,revision)=>post('/bookings/'+encodeURIComponent(id)+'/booking-email',body,45000,false,{'Idempotency-Key':requestId,'If-Match':String(revision)}),
   emailReminder:(id,to,requestId,revision)=>post('/bookings/'+encodeURIComponent(id)+'/reminder-email',{to},45000,false,{'Idempotency-Key':requestId,'If-Match':String(revision)}),

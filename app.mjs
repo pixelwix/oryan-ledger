@@ -1,14 +1,14 @@
-import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.12.4';
-import {bookingMenuItems,closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.12.4';
-import {createHttpLedgerApi} from './http-adapter.mjs?v=2.12.4';
-import {readStates} from './read-states.mjs?v=2.12.4';
-import {createLedgerApi,money,balance} from './adapter.mjs?v=2.12.4';
-import {parseRoute} from './routes.mjs?v=2.12.4';
-import {CHANGELOG,VERSION} from './changelog.mjs?v=2.12.4';
-import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.12.4';
-import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.12.4';
-import {mountFlows} from './flows.mjs?v=2.12.4';
-const presentation=await fetch('./presentation.json?v=2.12.4').then(r=>r.json());
+import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.12.5';
+import {bookingMenuItems,closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.12.5';
+import {createHttpLedgerApi} from './http-adapter.mjs?v=2.12.5';
+import {readStates} from './read-states.mjs?v=2.12.5';
+import {createLedgerApi,money,balance} from './adapter.mjs?v=2.12.5';
+import {parseRoute} from './routes.mjs?v=2.12.5';
+import {CHANGELOG,VERSION} from './changelog.mjs?v=2.12.5';
+import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.12.5';
+import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.12.5';
+import {mountFlows} from './flows.mjs?v=2.12.5';
+const presentation=await fetch('./presentation.json?v=2.12.5').then(r=>r.json());
 // A hosted Worker address and Google client ID come ONLY from the app's own app-config.json (public values written at deploy time).
 // The URL can only select a loopback Worker for local development; it can never point the app (and its token) at another server.
 const appConfig=await fetch('./app-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -27,7 +27,7 @@ function clearSettingsAccess(){
  syncSettingsChrome(document.body,{owner:false});
 }
 if(clientId){
- const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.12.4'),import('./signin-ui.mjs?v=2.12.4')]);
+ const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.12.5'),import('./signin-ui.mjs?v=2.12.5')]);
  auth=createAuth({clientId,origin:workerOrigin,onState:(state,info)=>{if(state!=='signed-in'||me?.actor&&me.actor!==info.email)clearSettingsAccess();
   signin?.render(state,info);documentsWarm?.sync();
   if(state==='signed-in'&&resumeSettings){resumeSettings=false;queueMicrotask(()=>gate().then(render));}}});
@@ -76,7 +76,7 @@ export async function render(){
    if(['bookings','new-booking'].includes(route.screen))await ledgerApi.list();
    if(['booking','record-payment','edit-booking'].includes(route.screen))await ledgerApi.detail(route.id);
   }
-  const module=await import('./screens/'+route.screen+'.mjs?v=2.12.4');
+  const module=await import('./screens/'+route.screen+'.mjs?v=2.12.5');
   const presentation=await ledgerApi.presentation(route.screen==='settings'?'overview':route.screen);
   if(ticket!==renderSequence||hash!==location.hash||access.owner&&identity!==me){clearTimeout(loading);return;}
   const style=document.getElementById('routeStyles')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'routeStyles'}));style.textContent=module.styles;

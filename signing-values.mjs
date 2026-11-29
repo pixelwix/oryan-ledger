@@ -1,4 +1,4 @@
-import {SECURITY_HOURLY} from './day-price.mjs?v=2.12.4';
+import {SECURITY_HOURLY} from './day-price.mjs?v=2.12.5';
 
 export function signingValues(record) {
   const security = record.lines?.extras?.find(extra => extra.key === 'security');

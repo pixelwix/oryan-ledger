@@ -1,9 +1,9 @@
-import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.4';
-import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.4';
-import {balanceDueDate} from './due-date.mjs?v=2.12.4';
-import {signingValues} from './signing-values.mjs?v=2.12.4';
-import {button, group, node} from './settings-controls.mjs?v=2.12.4';
-import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.4';
+import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.5';
+import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.5';
+import {balanceDueDate} from './due-date.mjs?v=2.12.5';
+import {signingValues} from './signing-values.mjs?v=2.12.5';
+import {button, group, node} from './settings-controls.mjs?v=2.12.5';
+import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.5';
 
 export const signatureLabels = {
   preparing: 'Preparing contract', creating: 'Preparing signature request', draft: 'Checking signing fields',
@@ -112,6 +112,7 @@ export async function mountSigning({api, record, toast}) {
   const viewport = matchMedia('(max-width: 768px)');
   const area = node('section', 'card booking-spaced-card signature-card');
   let busy = false;
+  let ownerConfirmation;
   let sendId;
   const menuItem = node('button', 'more-menu-item');
   menuItem.type = 'button';
@@ -155,31 +156,36 @@ export async function mountSigning({api, record, toast}) {
         status.setAttribute('role','status');
         dialog.append(group('owner-signing-header',heading,close),status,pane);
         document.body.append(dialog);
-        dialog.addEventListener('close',()=>dialog.remove(),{once:true});
+        dialog.addEventListener('close',()=>{
+          ownerConfirmation = null;
+          dialog.remove();
+        },{once:true});
         dialog.showModal();
         let finished = false;
-        const confirm = async () => {
-          if (finished) return;
+        const confirm = async signed => {
+          if (finished || !dialog.open || !bar.isConnected) return;
           finished = true;
           pane.remove();
-          status.textContent = 'Checking the agreement with SignWell…';
+          const waiting = (signed ? 'Your countersignature has been submitted.' : 'Your response has been submitted.') +
+            ' The ledger is checking the result. You can close this window.';
+          status.textContent = waiting;
+          ownerConfirmation = {id:state.request.id, status, waiting};
           try {
-            const response = await api.signingAction(record.id,'refresh',{id:state.request.id});
-            status.textContent = response.status === 'completed' ? 'Countersignature confirmed.'
-              : response.status === 'declined' ? 'Decline confirmed.'
-              : 'The ledger is checking the result. You can close this window.';
-            state = await api.signing(record.id);
-            if (bar.isConnected) paint();
+            const previous = state;
+            await api.signingAction(record.id,'refresh',{id:previous.request.id});
+            const next = await api.signing(record.id);
+            if (bar.isConnected && state === previous) await applyPollResult(previous,next);
           } catch {
-            status.textContent = 'The result could not be checked. Refresh the Signature card in a moment.';
+            // The booking card and scheduled checks continue after a failed refresh.
           }
         };
+        const embedError = () => {
+          if (!finished) status.textContent = 'The signing panel could not be loaded.';
+        };
         try {
-          await openSigningEmbed(pane,result.url,{completed:confirm,declined:confirm,error:()=>{
-            status.textContent = 'The signing panel could not be loaded.';
-          }});
+          await openSigningEmbed(pane,result.url,{completed:()=>confirm(true),declined:()=>confirm(false),error:embedError});
         } catch {
-          status.textContent = 'The signing panel could not be loaded.';
+          embedError();
         }
         return;
       }
@@ -402,27 +408,39 @@ export async function mountSigning({api, record, toast}) {
   let polling = false;
   const interacting = () => area.contains(document.activeElement) ||
     document.querySelector('.signing-dialog[open]') || menu.hasAttribute('open');
+  async function applyPollResult(previous, next) {
+    const request = next.request;
+    if (ownerConfirmation && request?.id === ownerConfirmation.id) {
+      ownerConfirmation.status.textContent = request.status === 'completed' ? 'Countersignature confirmed.'
+        : request.status === 'declined' ? 'Decline confirmed.'
+        : request.active ? ownerConfirmation.waiting
+        : 'This signature request has closed. You can close this window and check the Signature card for details.';
+    }
+    if (JSON.stringify(next) === JSON.stringify(previous)) return;
+    state = next;
+    paint();
+    if (next.current?.documentId && next.current.documentId !== previous.current?.documentId) {
+      await mountDocuments(api, record.id, toast);
+    }
+  }
   const poll = setInterval(async () => {
     if (!bar.isConnected) return controller.abort();
     ticks++;
     const activating = ['draft','sending'].includes(state.request?.status);
     const fastCheck = activating && !state.request.error;
+    const waiting = ['sent','viewed','bounced','waiting','finalizing'].includes(state.request?.status);
+    const checkProvider = activating || waiting && (ownerConfirmation || ticks % 6 === 0);
     if (!state.request?.active || busy || polling || document.hidden ||
         (!fastCheck && ticks % 3 !== 0) || (!activating && interacting())) return;
     const previous = state;
     polling = true;
     try {
-      if (activating) {
+      if (checkProvider) {
         await api.signingAction(record.id,'refresh',{id:previous.request.id});
       }
       const next = await api.signing(record.id);
-      if (!bar.isConnected || busy || state !== previous || interacting() ||
-          JSON.stringify(next) === JSON.stringify(previous)) return;
-      state = next;
-      paint();
-      if (next.current?.documentId && next.current.documentId !== previous.current?.documentId) {
-        await mountDocuments(api, record.id, toast);
-      }
+      if (!bar.isConnected || busy || state !== previous || interacting()) return;
+      await applyPollResult(previous,next);
     } catch {
       // Keep the displayed state and retry from the ledger on the next tick.
     } finally {

@@ -1,13 +1,14 @@
-import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.4';
-import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.4';
-import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.4';
-import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.4';
-import {createDocumentProgress} from './document-progress.mjs?v=2.12.4';
+import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.5';
+import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.5';
+import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.5';
+import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.5';
+import {createDocumentProgress} from './document-progress.mjs?v=2.12.5';
 const records=new WeakMap(),recordBoxes=new WeakMap();
 function remember(api,id,record){let map=records.get(api);if(!map){map=new Map();records.set(api,map);}map.set(id,record);return record;}
 const rowTemplates=new WeakMap(),rowProgress=new WeakMap(),rowStates=new WeakMap();
-import paymentScreen from './screens/record-payment.mjs?v=2.12.4';
-export async function downloadDocument(api,id,toast){warmDocuments(api);const {blob,filename,preview}=await api.downloadDocument(id),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);if(preview)toast('Synthetic PDF preview.');}
+import paymentScreen from './screens/record-payment.mjs?v=2.12.5';
+function downloadPdf(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
+export async function downloadDocument(api,id,toast){warmDocuments(api);const {blob,filename,preview}=await api.downloadDocument(id);downloadPdf(blob,filename);if(preview)toast('Synthetic PDF preview.');}
 export async function mountDocuments(api,id,toast){
  if(api.documentsEnabled===false)return;
  if(location.hash.split('?')[0]!=='#/booking/'+encodeURIComponent(id))return;
@@ -15,7 +16,7 @@ export async function mountDocuments(api,id,toast){
  const box=section.lastElementChild;stopDocumentsPoll(api);for(const progress of rowProgress.get(box)||[])progress.stop();rowProgress.set(box,[]);let samples=rowTemplates.get(box);if(!samples){samples=[...box.children].map(el=>el.cloneNode(true));rowTemplates.set(box,samples);}const sample=samples[0];
  let rows,record;try{rows=await api.documents(id);record=(recordBoxes.get(box)?records.get(api)?.get(id):null)||api.cachedDetail?.(id)||await api.detail(id);remember(api,id,record);recordBoxes.set(box,true);}catch{box.replaceChildren();const retry=document.createElement('button');retry.className='btn btn-quiet btn-sm';retry.textContent='Retry';retry.onclick=()=>mountDocuments(api,id,toast);box.append(retry);watchPending(rows||rowStates.get(box)||[]);return;}
  if(!box.isConnected||location.hash.split('?')[0]!=='#/booking/'+encodeURIComponent(id))return;
- for(const op of operationMap(api).values())if(op.bookingId===id&&op.uncertain&&!rows.some(r=>r.id===op.requestId))rows.push({id:op.requestId,status:'pending',localRetry:op.retry});
+ for(const op of operationMap(api).values())if(op.bookingId===id&&op.uncertain&&!rows.some(r=>r.id===op.requestId))rows.push({id:op.requestId,kind:'contract',status:'pending',localRetry:op.retry});
  if(id!=='sophia'){const badge=section.querySelector('.card-header .badge');if(badge)badge.textContent=rows.some(row=>row.status==='saved')?'Saved':rows.some(row=>row.status==='pending'&&documentOperation(api,row.id))?'Saving pending':'No saved copies';}
  for(const [key,op] of operationMap(api))if(op.bookingId===id&&rows.some(r=>r.id===op.requestId&&r.status==='saved'))operationMap(api).delete(key);
  const previous=rowStates.get(box)||[];rowStates.set(box,rows.map(r=>({id:r.id,status:r.status})));
@@ -24,7 +25,7 @@ export async function mountDocuments(api,id,toast){
  for(const row of completed)finishDocumentOperation(api,row.id);
  refreshContractCard(record);
  if(rows.some(r=>r.status==='saved'&&previous.some(p=>p.id===r.id&&p.status!=='saved'))){toast('PDF saved.');document.body.dispatchEvent(new CustomEvent('contract-saved'));}
- box.replaceChildren();for(const [index,row] of rows.entries()){const el=(samples[index]||sample).cloneNode(true);el.dataset.documentId=row.id;el.querySelector('strong').textContent=row.status==='saved'?row.filename:row.status==='pending'?(documentOperation(api,row.id)?'Saving...':'PDF pending'):'PDF save not confirmed';el.querySelector('span').textContent=row.status!=='saved'?(row.status==='failed'?(row.retry_message||'Save not confirmed · Retry'):documentOperation(api,row.id)?'Saving...':'Use Retry to check or save this PDF'):row.display||(row.preview?el.querySelector('span').textContent:null)||((row.page_count_estimated?'About ':'')+row.page_count+(row.page_count===1?' page':' pages')+' · Generated '+new Date(row.generated_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Chicago'}));const changed=outdatedContract(row,record);if(changed){const note=document.createElement('p');note.className='form-label-note';note.textContent='Out of date - booking changed on '+changed;el.querySelector('strong').parentElement.append(note);}const button=el.querySelector('button');if(row.status!=='saved')button.className='btn btn-quiet';button.textContent=row.status==='saved'?'Download':'Retry';button.onclick=async()=>{button.disabled=true;try{if(row.status==='saved')await downloadDocument(api,row.id,toast);else{toast('Saving PDF…');if(row.localRetry)await row.localRetry();else {const progress=createDocumentProgress(el.firstElementChild,row.kind==='contract'?'contract':'receipt');try{documentOperation(api,row.id,true);const result=await api.retryDocument(row.id);await progress.finish(result?.status==='saved');}catch(error){progress.error(error.message);throw error;}}await mountDocuments(api,id,toast);}}catch(e){toast(e.message);}finally{button.disabled=false;}};if(row.status==='pending'&&documentOperation(api,row.id)&&Date.now()-documentOperation(api,row.id).started<300000){const progress=createDocumentProgress(el.firstElementChild,row.kind==='contract'?'contract':'receipt',Date.parse(row.generated_at)||Date.now());rowProgress.get(box).push(progress);}if(row.status==='saved'&&!isReferenceDetail(api,record))addDocumentEmail(api,row,record,el,toast,()=>mountDocuments(api,id,toast));box.append(el);}
+ box.replaceChildren();for(const [index,row] of rows.entries()){const el=(samples[index]||sample).cloneNode(true);el.dataset.documentId=row.id;el.querySelector('strong').textContent=row.status==='saved'?row.filename:row.status==='pending'?(documentOperation(api,row.id)?'Saving...':'PDF pending'):'PDF save not confirmed';el.querySelector('span').textContent=row.status!=='saved'?(row.status==='failed'?(row.retry_message||'Save not confirmed · Retry'):documentOperation(api,row.id)?'Saving...':'Use Retry to check or save this PDF'):row.display||(row.preview?el.querySelector('span').textContent:null)||((row.page_count_estimated?'About ':'')+row.page_count+(row.page_count===1?' page':' pages')+' · Generated '+new Date(row.generated_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric',timeZone:'America/Chicago'}));const changed=outdatedContract(row,record);if(changed){const note=document.createElement('p');note.className='form-label-note';note.textContent='Out of date - booking changed on '+changed;el.querySelector('strong').parentElement.append(note);}const button=el.querySelector('button');if(record.contractPreviewOnly&&row.kind==='contract'&&row.status!=='saved'){el.querySelector('span').textContent='Live signing is on. Use Send for signature.';button.remove();box.append(el);continue;}if(row.status!=='saved')button.className='btn btn-quiet';button.textContent=row.status==='saved'?'Download':'Retry';button.onclick=async()=>{button.disabled=true;try{if(row.status==='saved')await downloadDocument(api,row.id,toast);else{toast('Saving PDF…');if(row.localRetry)await row.localRetry();else {const progress=createDocumentProgress(el.firstElementChild,row.kind==='contract'?'contract':'receipt');try{documentOperation(api,row.id,true);const result=await api.retryDocument(row.id);await progress.finish(result?.status==='saved');}catch(error){progress.error(error.message);throw error;}}await mountDocuments(api,id,toast);}}catch(e){toast(e.message);}finally{button.disabled=false;}};if(row.status==='pending'&&documentOperation(api,row.id)&&Date.now()-documentOperation(api,row.id).started<300000){const progress=createDocumentProgress(el.firstElementChild,row.kind==='contract'?'contract':'receipt',Date.parse(row.generated_at)||Date.now());rowProgress.get(box).push(progress);}if(row.status==='saved'&&!isReferenceDetail(api,record))addDocumentEmail(api,row,record,el,toast,()=>mountDocuments(api,id,toast));box.append(el);}
  watchPending(rows);
  return rows;
  function watchPending(rows){const row=rows.find(r=>r.status==='pending'&&documentOperation(api,r.id));if(!row)return;pollDocuments(api,id,()=>mountDocuments(api,id,toast),3000,'#/booking/'+encodeURIComponent(id),row.id,()=>{for(const progress of rowProgress.get(box)||[])progress.stop();const note=document.createElement('p');note.textContent=STILL_SAVING;const refresh=document.createElement('button');refresh.className='btn btn-quiet';refresh.textContent='Refresh Saved copies';refresh.onclick=()=>mountDocuments(api,id,toast);box.append(note,refresh);});}
@@ -58,10 +59,16 @@ export async function contractSheet(api,id,toast,opener=document.activeElement){
  if(document.getElementById('documentModal'))return;
  const modal=host.querySelector('.modal-backdrop'),form=modal.querySelector('form');
  form.dataset.commandForm='true';form.removeAttribute('data-action');form.id='documentForm';modal.id='documentModal';
- modal.querySelector('.badge').textContent='Contract PDF';modal.querySelector('.modal-title').textContent='Contract PDF';
+ const previewOnly=record.contractPreviewOnly===true;
+ modal.querySelector('.badge').textContent='Contract PDF';modal.querySelector('.modal-title').textContent=previewOnly?'Contract PDF preview':'Contract PDF';
  modal.querySelector('.modal-header p').textContent=record.client+' · Contract #'+(record.contract||'—');
  modal.querySelector('.modal-header').nextElementSibling.remove();form.replaceChildren();
- const map=operationMap(api);let operation=map.get(id);
+ if(previewOnly){
+  const note=document.createElement('p');note.className='form-label-note';
+  note.textContent='The signed copy is saved after both people sign. To send the agreement, open the booking and choose Send for signature in Documents. For a previously signed agreement, choose Send revised agreement.';
+  form.append(note);
+ }
+ const map=operationMap(api);let operation=previewOnly?null:map.get(id);
  const draft=drafts.get(api)?.get(id);
  const values={};
  const groups=[['Rental window',[['start','Rental start',record.rentalWindow?.start||'10:00','time'],['end','Rental end',record.rentalWindow?.end||'00:00','time']]],
@@ -95,7 +102,7 @@ export async function contractSheet(api,id,toast,opener=document.activeElement){
  const footer=document.createElement('div');
  footer.style.cssText='display: flex; gap: var(--space-3); justify-content: flex-end; margin-top: var(--space-5); border-top: 1px solid var(--line-subtle); padding-top: var(--space-4);';
  const cancel=document.createElement('button');cancel.id='document-cancel';cancel.type='button';cancel.className='btn btn-quiet';cancel.textContent='Cancel';
- const submit=document.createElement('button');submit.id='document-save';submit.type='submit';submit.className='btn btn-primary';submit.textContent='Save Contract PDF';footer.append(cancel,submit);form.append(footer);
+ const submit=document.createElement('button');submit.id=previewOnly?'document-preview':'document-save';submit.type='submit';submit.className=previewOnly?'btn btn-quiet':'btn btn-primary';submit.textContent=previewOnly?'Download preview':'Save Contract PDF';footer.append(cancel,submit);form.append(footer);
  let progress;
  let dismissed=false;
  const dismiss=()=>{if(dismissed)return;dismissed=true;let savedDrafts=drafts.get(api);if(!savedDrafts){savedDrafts=new Map();drafts.set(api,savedDrafts);}savedDrafts.set(id,{method:values.method.value});progress?.stop();modal.remove();document.removeEventListener('keydown',escape,true);if(opener?.isConnected){const target=opener.getClientRects().length?opener:opener.closest('.ledger-row,.more-dropdown-container')?.querySelector('[data-toggle-menu]');target?.focus({preventScroll:true});}};
@@ -113,7 +120,7 @@ export async function contractSheet(api,id,toast,opener=document.activeElement){
  };
  async function run(){
   if(operation?.promise)return operation.promise;
-  if(!operation){operation={bookingId:id,requestId:'contract-'+crypto.randomUUID(),values:{...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value])),confirmSchedule:check.checked}};map.set(id,operation);}
+  if(!operation){operation={bookingId:id,requestId:'contract-'+crypto.randomUUID(),values:formValues()};map.set(id,operation);}
   documentOperation(api,operation.requestId,true);
   operation.retry=run;operation.error=null;operation.result=null;operation.started=Date.now();
   busy();
@@ -139,7 +146,23 @@ export async function contractSheet(api,id,toast,opener=document.activeElement){
    }finally{operation.promise=null;submit.disabled=false;submit.textContent='Save Contract PDF';}
   })();return operation.promise;
  }
- form.onsubmit=e=>{e.preventDefault();e.stopPropagation();if(operation?.promise)return;if(operation&&!operation.values)operation.values={...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value])),confirmSchedule:check.checked};void run();};
+ const formValues=()=>({...Object.fromEntries(Object.entries(values).map(([k,v])=>[k,v.value])),confirmSchedule:check.checked});
+ form.onsubmit=async e=>{
+  e.preventDefault();e.stopPropagation();
+  if(previewOnly){
+   if(submit.disabled)return;
+   submit.disabled=true;show('Preparing preview…');
+   try{
+    const {blob,filename}=await api.previewContract(id,formValues(),record.revision);
+    if(!dismissed){downloadPdf(blob,filename);status.hidden=true;status.style.display='none';}
+   }catch(error){if(!dismissed)show(error.message,true);}
+   finally{submit.disabled=false;}
+   return;
+  }
+  if(operation?.promise)return;
+  if(operation&&!operation.values)operation.values=formValues();
+  void run();
+ };
  document.body.append(modal);close.focus();
  if(operation?.promise){busy();operation.promise.then(()=>{if(!modal.isConnected)return;if(operation.result)void finish(operation.result);else if(operation.error)progress?.error(operation.error.message);else show('Saving, check Saved copies.');});}
 }
