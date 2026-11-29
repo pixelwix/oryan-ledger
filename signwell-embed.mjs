@@ -1,4 +1,4 @@
-import {allowedSigningUrl, signWellScript} from './signwell-origins.mjs?v=2.12.2';
+import {allowedSigningUrl, signWellScript} from './signwell-origins.mjs?v=2.12.3';
 
 let loader;
 function load() {

@@ -1,9 +1,9 @@
-import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.2';
-import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.2';
-import {balanceDueDate} from './due-date.mjs?v=2.12.2';
-import {signingValues} from './signing-values.mjs?v=2.12.2';
-import {button, group, node} from './settings-controls.mjs?v=2.12.2';
-import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.2';
+import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.3';
+import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.3';
+import {balanceDueDate} from './due-date.mjs?v=2.12.3';
+import {signingValues} from './signing-values.mjs?v=2.12.3';
+import {button, group, node} from './settings-controls.mjs?v=2.12.3';
+import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.3';
 
 export const signatureLabels = {
   preparing: 'Preparing contract', creating: 'Preparing signature request', draft: 'Checking signing fields',
