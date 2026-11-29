@@ -1,11 +1,11 @@
-import {offerSigningReplacement} from './signing-ui.mjs?v=2.12.3';
-import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.12.3';
-import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.12.3';
-import {bookingMessage_} from './email-template.mjs?v=2.12.3';
-import {validDocumentEmail} from './document-email-address.mjs?v=2.12.3';
-import {contractAllowed} from './document-state.mjs?v=2.12.3';
-import {downloadBlob} from './ledger-export.mjs?v=2.12.3';
-import paymentScreen from './screens/record-payment.mjs?v=2.12.3';
+import {offerSigningReplacement} from './signing-ui.mjs?v=2.12.2';
+import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.12.2';
+import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.12.2';
+import {bookingMessage_} from './email-template.mjs?v=2.12.2';
+import {validDocumentEmail} from './document-email-address.mjs?v=2.12.2';
+import {contractAllowed} from './document-state.mjs?v=2.12.2';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.2';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.2';
 
 const opening = new WeakSet();
 const reminderRequests = new WeakMap();

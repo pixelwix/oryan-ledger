@@ -2,10 +2,6 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
- {version:'2.12.3',date:'2026-11-28',title:'SignWell connection and signing requests',items:[
-  'The ledger can reach SignWell again to check the connection and process signing requests.',
-  'Signing settings show why the last connection check failed when a reason is available.'
- ]},
  {version:'2.12.2',date:'2026-11-28',title:'Signing invitation confirmation',items:[
   'The ledger checks again within seconds while SignWell finishes preparing a signing invitation. It shows a warning if confirmation is still pending after about two minutes.'
  ]},

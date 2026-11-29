@@ -1,5 +1,5 @@
-import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.3';
-import {signingTestMarker} from './signing-notice.mjs?v=2.12.3';
+import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.2';
+import {signingTestMarker} from './signing-notice.mjs?v=2.12.2';
 
 const path = '/settings/signing';
 const signingError = error => ({
@@ -66,7 +66,7 @@ export function signingSettings({content, banner, apiCall, modal, change, write,
 
     const connection = node('p', 'muted');
     const renderCheck = result => {
-      connection.textContent = result ? (result.ok ? 'Connected' : 'Failed · ' + (result.cause ?? 'Could not verify the connection')) +
+      connection.textContent = result ? (result.ok ? 'Connected' : 'Failed · Could not verify the connection') +
         ' · ' + new Date(result.at).toLocaleString(undefined, {month:'short',day:'numeric',hour:'numeric',minute:'2-digit',
           timeZone:'America/Chicago'}) : 'Connection has not been checked.';
     };
