@@ -1,21 +1,22 @@
-import {mountSquare} from './square-ui.mjs?v=2.11.2';
-import {calendarIcs} from './calendar-export.mjs?v=2.11.2';
-import {downloadBlob} from './ledger-export.mjs?v=2.11.2';
-import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.11.2';
-import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.11.2';
-import {transactionSheet} from './transaction-sheet.mjs?v=2.11.2';
-import {warmDocuments} from './documents-lifecycle.mjs?v=2.11.2';
-import {refreshContractCard} from './document-state.mjs?v=2.11.2';
-import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.11.2';
-import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress} from './documents-ui.mjs?v=2.11.2';
+import {mountSigning,offerSigningReplacement} from './signing-ui.mjs?v=2.12.2';
+import {mountSquare} from './square-ui.mjs?v=2.12.2';
+import {calendarIcs} from './calendar-export.mjs?v=2.12.2';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.2';
+import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.12.2';
+import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.12.2';
+import {transactionSheet} from './transaction-sheet.mjs?v=2.12.2';
+import {warmDocuments} from './documents-lifecycle.mjs?v=2.12.2';
+import {refreshContractCard} from './document-state.mjs?v=2.12.2';
+import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.12.2';
+import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress} from './documents-ui.mjs?v=2.12.2';
 const rentalText=w=>!w?'—':typeof w==='string'?w:[w.start,w.end].map(t=>t==='00:00'?'Midnight':`${Number(t.slice(0,2))%12||12}:${t.slice(3)} ${Number(t.slice(0,2))<12?'AM':'PM'}`).join(' – ');
-import {commandSheet} from './command-sheet.mjs?v=2.11.2';
-import {readStates} from './read-states.mjs?v=2.11.2';
-import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.11.2';
-import {money,balance} from './adapter.mjs?v=2.11.2';
-import {availableDay} from './calendar-parts.mjs?v=2.11.2';
-import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.11.2';
-import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.11.2';
+import {commandSheet} from './command-sheet.mjs?v=2.12.2';
+import {readStates} from './read-states.mjs?v=2.12.2';
+import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.12.2';
+import {money,balance} from './adapter.mjs?v=2.12.2';
+import {availableDay} from './calendar-parts.mjs?v=2.12.2';
+import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.12.2';
+import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.12.2';
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value;
 const number=id=>Number(val(id));
@@ -156,6 +157,8 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
   if(document.body!==mountBody)return;
   document.querySelectorAll('.timeline button').forEach((button,i)=>{button.dataset.transactionId||=r.payments.slice().reverse()[i]?.id||'';});
   mountBookingActions(r,api,documents);
+  if(!api.original?.(route.id))await mountSigning({api,record:r,toast}).catch(()=>{});
+  if(document.body!==mountBody)return;
   const transactions=(r.id==='sophia'&&r.revision===api.original('sophia').revision?r.payments.map(t=>({...t,category:'payment'})):bookingTransactions(r)).slice().reverse();
   document.querySelectorAll('.timeline-content').forEach((row,i)=>{const t=transactions[i];if(t){row.querySelector('button').dataset.transactionId=t.id;mountTransactionActions(row,api,r,t.id,toast,go,true);}});
  }
@@ -166,7 +169,15 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
   document.getElementById('read-error')?.remove();
   try{
    if(screen==='record-payment'){const paid=await api.commands('payment',route.id,{amount:number('paymentAmount'),date:val('paymentDate'),method:val('paymentMethod'),note:val('paymentNote')});go('#/booking/'+route.id);api.documents(route.id).then(async rows=>{const row=await receiptRow(rows,paid.payments.slice(-1)[0]?.id);return row&&row.status!=='saved'?[await issueReceiptWithProgress(api,route.id,row.id,toast)]:[];}).then(rows=>{if(rows.some(row=>row.status!=='saved'))toast('Payment saved. Saving in the background. It will appear in Saved copies in about 10-30 seconds.');if(document.body===mountBody)return;if(location.hash==='#/booking/'+route.id)mountDocuments(api,route.id,toast).catch(()=>{});}).catch(()=>toast('Payment saved. Saving in the background. It will appear in Saved copies in about 10-30 seconds.'));}
-   if(screen==='edit-booking'){await api.commands('edit',route.id,{lines:linesFromForm(),reason:val('changeReason')});go('#/booking/'+route.id);}
+   if(screen==='edit-booking'){
+    const values={lines:linesFromForm(),reason:val('changeReason')};
+    try{await api.commands('edit',route.id,values);go('#/booking/'+route.id);}
+    catch(error){
+     if(!api.signing||!error.message.includes('Cancel the open signature request'))throw error;
+     await offerSigningReplacement({api,record:r,type:'edit',values:api.editValues(r,values),opener:submit,
+      onDone:message=>go('#/booking/'+route.id,message)});
+    }
+   }
    if(screen==='new-booking'){
     const securityHours=Number($('securityHours')?.value),securityOn=$('extraSecurity').checked;
     const extras=standard.filter(n=>$('extra'+n).checked).map(n=>({key:n.toLowerCase(),label:n,amount:n==='Security'?securityCost(securityHours):api.intakeRates[n.toLowerCase()]}));
@@ -497,6 +508,15 @@ async function mountHttpOverview(api){
   if(!old||item.id!==expected[tk]||(labels[kind]&&!legacyRef)||['client','date','type','contract','total','paid','due','depositHeld','importedDifference'].some(key=>key==='importedDifference'?(r[key]||0)!==(old[key]||0):r[key]!==old[key])){const heading=row.querySelector('h5'),suffix=kind==='depositDue'?' ('+money(DEPOSIT_AMOUNT)+' due)':kind==='deposit'?' ('+money(r.depositHeld)+' refundable)':kind==='reconcile'?' ('+(r.importedDifference>0?'+':'-')+money(Math.abs(r.importedDifference))+' diff)':kind==='overdue'||kind==='due'||kind==='deadline'?' ('+money(r.balance)+' due)':'';heading.textContent=(labels[kind]||heading.textContent.split(' · ')[0])+' · '+r.client+suffix;row.querySelector('p').textContent=r.date+' · '+r.type+' · '+(r.contract||'—');}
   if(old)replaceMoney(row,[[old.total,r.total],[old.paid,r.paid],[balance(old),r.balance],[old.depositHeld,r.depositHeld]]);
   const target=row.querySelector('a');if(target)target.href=item.target||'#/booking/'+r.id;const settle=row.querySelector('[data-action="overview-0"]');if(settle)settle.dataset.bookingId=r.id;
+  nodes.push(row);
+ }
+ for(const item of attention.filter(entry=>entry.kind==='signing')){
+  const row=templates[0].cloneNode(true);
+  row.querySelector('h5').textContent=item.label+' · '+item.record.client;
+  row.querySelector('p').textContent=item.record.date+' · '+item.record.type+' · '+item.record.contract;
+  const action=row.querySelector('a');
+  if(action){action.href=item.target;action.textContent='View booking';}
+  row.querySelector('[data-action="overview-0"]')?.remove();
   nodes.push(row);
  }
  list.replaceChildren(...nodes);document.querySelector('.triage-card .badge').textContent=attention.length+' actionable';document.querySelector('.triage-card .card-subtitle').textContent=document.querySelector('.triage-card .card-subtitle').textContent.replace(/\d+ items/,attention.length+' items');

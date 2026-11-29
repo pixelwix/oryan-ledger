@@ -1,4 +1,6 @@
-import {archiveDate,bookingActionButton} from './booking-actions.mjs?v=2.11.2';
+import {signingTestMarker} from './signing-notice.mjs?v=2.12.2';
+import {signatureLabels} from './signing-ui.mjs?v=2.12.2';
+import {archiveDate,bookingActionButton} from './booking-actions.mjs?v=2.12.2';
 const money=n=>'$'+Number(n||0).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
 const compact=n=>'$'+Number(n||0).toLocaleString('en-US',{maximumFractionDigits:2});
 export function dueDate(r){
@@ -39,6 +41,20 @@ export function bookingRowBuilder(source,records,today,originalRecord=()=>null){
   const diff=(r.importedDifference>0?'+':'-')+compact(Math.abs(r.importedDifference||0));
   row.querySelector('.guest-info p').textContent=variant==='blocked'?'Facility Blocked Date · '+(r.holdReason||r.notes||'Hold')+' · Hold #'+(r.contract||'—'):variant==='cancelled'?r.type+' · Cancelled booking · Cancellation fee '+(r.cancellationFee==null?'not agreed':compact(r.cancellationFee))+' · '+(r.contract||'—'):r.type+' · '+(variant==='mismatch'?'Imported diff '+diff+' · ':'')+(r.contract||'—')+' · '+(r.phone||'—');
   if(r.contractStatus==='Prepared'&&r.revision>(originalRecord(r.id)?.revision||0)){const status=document.createElement('span');status.className='badge badge-paid';status.textContent='Contract prepared';row.querySelector('.guest-info').append(status);}
+  if(r.signingStatus){
+   const status=document.createElement('span');
+   status.className='badge signing-list-badge badge-'+(r.signingStatus==='completed'?'paid':'due');
+   const label=r.signingStatus==='test-completed'?'Test completed':signatureLabels[r.signingStatus];
+   status.textContent=label;
+   const guest=row.querySelector('.guest-info');
+   guest.append(status);
+   if (r.signingMode==='test') {
+    const marker=document.createElement('span');
+    marker.className='badge badge-due signing-list-badge';
+    marker.textContent=signingTestMarker;
+    guest.append(marker);
+   }
+  }
   const cells=row.querySelectorAll('.financial-cell');
   cells[0].textContent=variant==='blocked'?'—':r.total==null?'Not agreed':money(r.total);
   cells[1].textContent=variant==='blocked'?'—':money(r.paid);

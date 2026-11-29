@@ -2,6 +2,19 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
+ {version:'2.12.2',date:'2026-11-28',title:'Signing invitation confirmation',items:[
+  'The ledger checks again within seconds while SignWell finishes preparing a signing invitation. It shows a warning if confirmation is still pending after about two minutes.'
+ ]},
+ {version:'2.12.1',date:'2026-11-28',title:'Signing requests and cancellations',items:[
+  'The ledger waits for SignWell to finish preparing the agreement before sending the signing invitation.',
+  'Staff can cancel after the renter signs, and the selected Owner can decline to countersign. The ledger confirms when SignWell removes the agreement.',
+  'Signing checks pause when SignWell limits requests and resume after the cooldown.'
+ ]},
+ {version:'2.12.0',date:'2026-11-27',title:'Send rental agreements for signature',items:[
+  'Send an agreement to the renter from the Documents menu. The renter opens the agreement with an emailed code. The selected Owner countersigns in the ledger.',
+  'Check signing and email progress, resend a failed email, and find signed agreements in the booking’s saved copies. The renter receives the signed PDF by email.',
+  'Owners can set the sender name and route all test signing emails to a test mailbox in Settings.'
+ ]},
  {version:'2.11.2',date:'2026-11-24',title:'Rental agreement wording in PDFs',items:[
   'Rental agreement previews and saved PDFs include the agreement wording on every page where it belongs.'
  ]},
