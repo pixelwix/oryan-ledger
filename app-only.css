@@ -109,3 +109,57 @@
 .wording-clause-actions .alert .page-actions { margin-top: 0; }
 .wording-undo { left: auto; right: var(--space-4); transform: none; background: var(--info-surface); border-color: var(--info-border); color: var(--info-text); }
 .settings-wording .square-row { flex-wrap: wrap; }
+
+.signature-card { margin-block: var(--space-4); }
+.signature-timeline { margin-top: var(--space-3); padding-inline-start: 22px; display: grid; gap: 8px; }
+.signature-timeline small { display: block; }
+.signature-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.signature-schedule, .notice-preview {
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+  margin-block: var(--space-3);
+}
+.signature-menu-reason { display: block; padding: 0 var(--space-3) var(--space-2); color: var(--muted); }
+.signature-menu-reason[hidden] { display: none; }
+.signing-dialog { position: fixed; width: min(520px, calc(100% - 32px)); margin: auto; color: var(--text); }
+.signing-dialog::backdrop { background: rgb(0 0 0 / 50%); }
+.signing-dialog .alert[hidden] { display: none; }
+.signing-dialog form { display: grid; gap: var(--space-3); }
+.signing-dialog .form-group, .signing-dialog .notice-preview { display: grid; gap: var(--space-2); margin: 0; }
+.signing-dialog .form-label, .signing-dialog .modal-actions { margin-top: 0; }
+.signing-dialog .form-label { margin-bottom: 0; }
+.signing-dialog form > .badge { justify-self: start; }
+.signing-dialog textarea { resize: vertical; }
+.signing-notice-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.signature-timeline { overflow-wrap: anywhere; }
+.signing-settings-fields { display: grid; gap: var(--space-3); }
+.signing-settings-fields > * { min-width: 0; }
+@media (min-width: 769px) {
+ .signing-settings-fields { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+ .signing-settings-fields > :first-child { grid-column: 1 / -1; }
+}
+.signing-settings-fields-wrap { display: grid; gap: var(--space-3); margin-top: var(--space-3); }
+.signing-settings-fields-wrap .square-row { flex-wrap: wrap; }
+.signing-connection-check {
+  display: grid;
+  gap: var(--space-1);
+  border: 1px solid var(--line-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--space-3);
+}
+.signing-dialog::backdrop { background: var(--backdrop); backdrop-filter: blur(4px); }
+.bookings-table .ledger-row > td .badge.signing-list-badge { white-space: normal; max-width: 100%; }
+@media (max-width: 768px) {
+ .signing-dialog { inset: auto 0 0; width: 100%; margin: 0; }
+}
+
+.signature-email-event { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 6px; }
+.owner-signing-dialog { width: min(1120px, calc(100% - 32px)); max-width: none; }
+.owner-signing-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+.owner-signing-pane { height: 73dvh; overflow: hidden; background: white; color-scheme: light; }
+.owner-signing-pane iframe { width: 100%; height: 100%; border: 0; }
+@media (max-width: 768px) {
+  .owner-signing-dialog { width: 100%; max-width: 100%; height: 100dvh; max-height: 100dvh; border-radius: 0; }
+  .owner-signing-pane { height: calc(100dvh - 125px); }
+}

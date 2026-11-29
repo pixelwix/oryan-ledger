@@ -1,12 +1,12 @@
-import {bookingIcs} from './calendar-export.mjs?v=2.11.2';
-export {bookingIcs} from './calendar-export.mjs?v=2.11.2';
-import {exportName} from './ledger-export.mjs?v=2.11.2';
-import {balanceDueDate} from './due-date.mjs?v=2.11.2';
-import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.11.2';
-import {businessToday,localTodayOverride} from './business-date.mjs?v=2.11.2';
+import {bookingIcs} from './calendar-export.mjs?v=2.12.4';
+export {bookingIcs} from './calendar-export.mjs?v=2.12.4';
+import {exportName} from './ledger-export.mjs?v=2.12.4';
+import {balanceDueDate} from './due-date.mjs?v=2.12.4';
+import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.12.4';
+import {businessToday,localTodayOverride} from './business-date.mjs?v=2.12.4';
 // HTTP is the sole data source in this adapter. Fixture adapter is presentation/price
 // helpers only; no read fallback and no Stage 3 command transport.
-import {createLedgerApi,balance} from './adapter.mjs?v=2.11.2';
+import {createLedgerApi,balance} from './adapter.mjs?v=2.12.4';
 export function localWorkerOrigin(value){const url=new URL(value);if(url.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be a loopback HTTP origin.');return url.origin;}
 export function hostedOrigin(value){const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be an exact https origin.');return url.origin;}
 export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,fetcher=fetch,onState=()=>{},auth=null,trustedOrigin=false,today,pageOrigin=globalThis.location?.origin,clock=()=>new Date()}){
@@ -60,9 +60,13 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
    finally{entry.promise=null;}})();return entry.promise;
  }
  async function detail(id){const {record,displayMeta,reminderMailEnabled,bookingEmailLink}=await get('/bookings/'+encodeURIComponent(id));details.set(id,record);return {...record,...displayMeta,reminderMailEnabled,bookingEmailLink,balance:balance(record)};}
+ function editValues(r,values){
+  const fields=['client','phone','contract','type','date','due','covers','projector','audio','bar','security','notes'];
+  return {...Object.fromEntries(fields.map(k=>[k,r[k]])),total:r.total,...values};
+ }
  async function commands(type,id,values={}){
   const r=id?(details.get(id)||await detail(id)):null;
-  if(type==='edit'){const fields=['client','phone','contract','type','date','due','covers','projector','audio','bar','security','notes'];values={...Object.fromEntries(fields.map(k=>[k,r[k]])),total:r.total,...values};}
+  if(type==='edit')values=editValues(r,values);
   if(type==='markSettled')values={cutoff:getToday(),...values};
   return save({type,bookingId:id,expectedRevision:r?.revision,values});
  }
@@ -99,6 +103,11 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
  }
  return {...helpers,beginRead(){renderCache=new Map();},endRead(){renderCache=null;},mode:'http',get today(){return getToday();},get documentsEnabled(){return documentsEnabled;},set documentsEnabled(value){documentsEnabled=value!==false;},list,search:q=>list({q}),
   detail,cachedDetail:id=>{const r=details.get(id);return r?{...r,client:r.guest??r.client,balance:balance(r)}:null;},
+  editValues,
+  signing:id=>squareRequest('/bookings/'+encodeURIComponent(id)+'/signing'),
+  signingAction:(id,action,body)=>squareRequest('/bookings/'+encodeURIComponent(id)+'/signing/'+action,{
+   method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body),timeout:65000
+  }),
   async settings(path,{method='GET',body,signal}={}){
    const response=await fetcher(new URL(path,origin),{
     method,headers:{...await authHeaders(),...(body===undefined?{}:{'Content-Type':'application/json'})},

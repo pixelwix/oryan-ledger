@@ -1,5 +1,5 @@
 export const settingsSections=Object.freeze({
- people:'People',square:'Square',helper:'Contract helper',wording:'Contract wording',email:'Email and reminders',health:'Backups and health',audit:'Audit log'
+ people:'People',square:'Square',helper:'Contract helper',wording:'Contract wording',signing:'Signing',email:'Email and reminders',health:'Backups and health',audit:'Audit log'
 });
 
 export const routeMap={bookings:'#/bookings',overview:'#/overview',calendar:'#/calendar',payments:'#/payments',insights:'#/insights',booking:'#/booking/sophia','edit-booking':'#/booking/sophia/edit','record-payment':'#/booking/sophia/pay','new-booking':'#/new',states:'#/states'};

@@ -1,26 +1,29 @@
-import {mountSquare} from './square-ui.mjs?v=2.11.2';
-import {calendarIcs} from './calendar-export.mjs?v=2.11.2';
-import {downloadBlob} from './ledger-export.mjs?v=2.11.2';
-import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.11.2';
-import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.11.2';
-import {transactionSheet} from './transaction-sheet.mjs?v=2.11.2';
-import {warmDocuments} from './documents-lifecycle.mjs?v=2.11.2';
-import {refreshContractCard} from './document-state.mjs?v=2.11.2';
-import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.11.2';
-import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress} from './documents-ui.mjs?v=2.11.2';
+import {mountSigning,offerSigningReplacement} from './signing-ui.mjs?v=2.12.4';
+import {mountSquare} from './square-ui.mjs?v=2.12.4';
+import {calendarIcs} from './calendar-export.mjs?v=2.12.4';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.4';
+import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.12.4';
+import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.12.4';
+import {transactionSheet} from './transaction-sheet.mjs?v=2.12.4';
+import {warmDocuments} from './documents-lifecycle.mjs?v=2.12.4';
+import {refreshContractCard} from './document-state.mjs?v=2.12.4';
+import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.12.4';
+import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress} from './documents-ui.mjs?v=2.12.4';
 const rentalText=w=>!w?'—':typeof w==='string'?w:[w.start,w.end].map(t=>t==='00:00'?'Midnight':`${Number(t.slice(0,2))%12||12}:${t.slice(3)} ${Number(t.slice(0,2))<12?'AM':'PM'}`).join(' – ');
-import {commandSheet} from './command-sheet.mjs?v=2.11.2';
-import {readStates} from './read-states.mjs?v=2.11.2';
-import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.11.2';
-import {money,balance} from './adapter.mjs?v=2.11.2';
-import {availableDay} from './calendar-parts.mjs?v=2.11.2';
-import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.11.2';
-import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.11.2';
+import {commandSheet} from './command-sheet.mjs?v=2.12.4';
+import {readStates} from './read-states.mjs?v=2.12.4';
+import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.12.4';
+import {money,balance} from './adapter.mjs?v=2.12.4';
+import {availableDay} from './calendar-parts.mjs?v=2.12.4';
+import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.12.4';
+import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.12.4';
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value;
 const number=id=>Number(val(id));
 const rebookDrafts=new WeakMap();
 const standard=['Covers','Projector','Audio','Bar','Security'];
+// Values in the locked detail and calendar markup, also present in the public build.
+const detailTemplate={total:4200,paid:2950,balance:1250,depositHeld:300,contract:'C-2026-089',phone:'(555) 012-3841'};
 function replaceMoney(root,pairs){
  const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);let node;
  while((node=walker.nextNode())){
@@ -33,16 +36,18 @@ function replaceMoney(root,pairs){
 async function hydrateDetail(api,route){
  const body=document.body;
  const r=await api.detail(route.id),old=api.original('sophia');
- if(route.screen==='booking'&&document.body!==body)return r;
- const pairs=[[old.total,r.total],[old.paid,r.paid],[balance(old),r.balance],[old.depositHeld,r.depositHeld]];
+ if(document.body!==body)return r;
+ const {total,paid,balance:due,depositHeld,contract,phone}=detailTemplate;
+ const pairs=[[total,r.total],[paid,r.paid],[due,r.balance],[depositHeld,r.depositHeld]];
  if(route.screen==='booking'||route.screen==='record-payment'||route.screen==='edit-booking')replaceMoney(document.body,pairs);
- if(r.id!=='sophia'||r.client!==old.client||r.phone!==old.phone||r.contract!==old.contract||r.type!==old.type){
+ if(!old||r.id!==old.id||r.client!==old.client||r.phone!==old.phone||r.contract!==old.contract||r.type!==old.type){
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
-  while((node=walker.nextNode()))node.textContent=(node.textContent.includes('Sophia Martinez & Carlos Ray')?node.textContent.replaceAll('Sophia Martinez & Carlos Ray',r.client):node.textContent.replaceAll('Sophia Martinez',r.client)).replaceAll(old.contract,r.contract).replaceAll(old.phone,r.phone||'—').replaceAll('Wedding',r.type);
+  while((node=walker.nextNode()))node.textContent=(node.textContent.includes('Sophia Martinez & Carlos Ray')?node.textContent.replaceAll('Sophia Martinez & Carlos Ray',r.client):node.textContent.replaceAll('Sophia Martinez',r.client)).split(contract).join(r.contract||'—').split(phone).join(r.phone||'—').replaceAll('Wedding',r.type);
   document.querySelectorAll('a[href*="/booking/sophia"]').forEach(a=>a.href=a.getAttribute('href').replace('/booking/sophia','/booking/'+encodeURIComponent(r.id)));
  }
  if(route.screen==='booking'){
-  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){node.textContent=node.textContent.replace('[email address]',r.email||'—').replace('10:00 AM – Midnight',rentalText(r.rentalWindow)).replace('160 Guests',r.guestCount!=null?String(r.guestCount)+' Guests':'—');}
+  document.querySelector('[data-booking-email]').textContent=r.email||'—';
+  const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;while((node=walker.nextNode())){node.textContent=node.textContent.replace('10:00 AM – Midnight',rentalText(r.rentalWindow)).replace('160 Guests',r.guestCount!=null?String(r.guestCount)+' Guests':'—');}
  }
  if(route.screen==='record-payment'){$('paymentDate').value=api.today;$('paymentAmount').value=r.balance?.toFixed(2)||'0.00';if(r.balance==null){$('paymentAmount').setCustomValidity('Set the agreed price before recording a payment.');}}
  if(route.screen==='edit-booking'){
@@ -70,7 +75,7 @@ async function hydrateDetail(api,route){
   const custom=lines.extras.filter(e=>!e.key);const container=$('customExtrasContainer');const sample=container.firstElementChild.cloneNode(true);container.replaceChildren();
   for(const line of custom){const row=sample.cloneNode(true);row.querySelector('.custom-label').value=line.label;row.querySelector('.custom-amount').value=line.amount.toFixed(2);container.append(row);}
  }
- if(route.screen==='booking'&&(r.id!=='sophia'||r.revision!==old.revision||JSON.stringify(r.lines)!==JSON.stringify(old.lines)||r.paid!==old.paid)){
+ if(route.screen==='booking'&&(!old||r.id!==old.id||r.revision!==old.revision||JSON.stringify(r.lines)!==JSON.stringify(old.lines)||r.paid!==old.paid)){
   const table=document.querySelector('.breakdown-table tbody');const row=table.firstElementChild.cloneNode(true);table.replaceChildren();
   const lines=r.lines||{hall:r.total||0,extras:[],discount:0};
   const parts=[['Hall Rental Base',lines.hall],...lines.extras.map(e=>[e.label,e.amount]),['Discount',-lines.discount],[r.cancelled&&r.type!=='Blackout'?'Cancellation charge':'Total Agreed Event Charge',r.financialTotal],['Total Payments Recorded So Far',-r.paid],[r.cancelled&&r.credit>0?'Credit to refund':'Remaining Balance Due',r.cancelled&&r.credit>0?r.credit:r.balance]];
@@ -83,7 +88,6 @@ async function hydrateDetail(api,route){
   if(r.balance===0){document.querySelector('.booking-header-card .badge').textContent='Paid in full';document.querySelector('.booking-header-card .badge-overdue')?.remove();document.querySelector('.breakdown-table').parentElement.querySelector('.alert-warning')?.remove();}
   if(r.id!=='sophia'){
    document.querySelector('.booking-header-card h1 + p').textContent=r.type+' · '+r.date+' · Contract #'+r.contract;
-   document.querySelectorAll('.booking-header-card strong').forEach(el=>{if(el.textContent.includes('@'))el.textContent=r.email||'—';});
    document.querySelectorAll('.saved-document,.document-card').forEach(el=>el.remove());
   }
  }
@@ -92,7 +96,7 @@ async function hydrateDetail(api,route){
  if(route.screen==='booking'&&r.cancelled){
   const badge=document.querySelector('.booking-header-card .badge');if(badge)badge.textContent='Cancelled';
  }
- if(r.id!=='sophia'||r.revision!==old.revision){
+ if(!old||r.id!==old.id||r.revision!==old.revision){
   document.title=r.client+' · '+route.screen;
   if(route.screen==='record-payment'){document.querySelector('.page-description').textContent=r.client+' · '+(r.balance==null?'Price not agreed':money(r.balance)+' Balance Due');document.querySelector('.modal-header p').textContent=r.client+' · '+r.type+' (Contract #'+(r.contract||'—')+')';}
   const walker=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT);let node;
@@ -147,7 +151,7 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
  const screen=route.screen;let r,saving=false;
  if(api.mode==='http'&&['bookings','overview','payments','calendar'].includes(screen))installPaymentPicker(api,go);
  if(['booking','edit-booking','record-payment'].includes(screen))r=await hydrateDetail(api,route);
- if(screen==='booking'&&document.body!==mountBody)return;
+ if(document.body!==mountBody)return;
  if(screen==='overview')await mountOverview(api);
  if(screen==='payments')await mountPayments(api,toast,go);
  mountLockedBehavior(screen,api,route,toast,r);
@@ -156,8 +160,14 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
   if(document.body!==mountBody)return;
   document.querySelectorAll('.timeline button').forEach((button,i)=>{button.dataset.transactionId||=r.payments.slice().reverse()[i]?.id||'';});
   mountBookingActions(r,api,documents);
-  const transactions=(r.id==='sophia'&&r.revision===api.original('sophia').revision?r.payments.map(t=>({...t,category:'payment'})):bookingTransactions(r)).slice().reverse();
+  const original=api.original(r.id);
+  const transactions=(r.id==='sophia'&&original&&r.revision===original.revision?r.payments.map(t=>({...t,category:'payment'})):bookingTransactions(r)).slice().reverse();
   document.querySelectorAll('.timeline-content').forEach((row,i)=>{const t=transactions[i];if(t){row.querySelector('button').dataset.transactionId=t.id;mountTransactionActions(row,api,r,t.id,toast,go,true);}});
+  if(!original){
+   try{await mountSigning({api,record:r,toast});}
+   catch(error){console.error('Unable to render booking signing.',error);}
+   if(document.body!==mountBody)return;
+  }
  }
  // Delegate actions once per mounted screen. Removed DOM listeners are collected with the screen.
  document.body.addEventListener('submit',async e=>{
@@ -166,7 +176,15 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
   document.getElementById('read-error')?.remove();
   try{
    if(screen==='record-payment'){const paid=await api.commands('payment',route.id,{amount:number('paymentAmount'),date:val('paymentDate'),method:val('paymentMethod'),note:val('paymentNote')});go('#/booking/'+route.id);api.documents(route.id).then(async rows=>{const row=await receiptRow(rows,paid.payments.slice(-1)[0]?.id);return row&&row.status!=='saved'?[await issueReceiptWithProgress(api,route.id,row.id,toast)]:[];}).then(rows=>{if(rows.some(row=>row.status!=='saved'))toast('Payment saved. Saving in the background. It will appear in Saved copies in about 10-30 seconds.');if(document.body===mountBody)return;if(location.hash==='#/booking/'+route.id)mountDocuments(api,route.id,toast).catch(()=>{});}).catch(()=>toast('Payment saved. Saving in the background. It will appear in Saved copies in about 10-30 seconds.'));}
-   if(screen==='edit-booking'){await api.commands('edit',route.id,{lines:linesFromForm(),reason:val('changeReason')});go('#/booking/'+route.id);}
+   if(screen==='edit-booking'){
+    const values={lines:linesFromForm(),reason:val('changeReason')};
+    try{await api.commands('edit',route.id,values);go('#/booking/'+route.id);}
+    catch(error){
+     if(!api.signing||!error.message.includes('Cancel the open signature request'))throw error;
+     await offerSigningReplacement({api,record:r,type:'edit',values:api.editValues(r,values),opener:submit,
+      onDone:message=>go('#/booking/'+route.id,message)});
+    }
+   }
    if(screen==='new-booking'){
     const securityHours=Number($('securityHours')?.value),securityOn=$('extraSecurity').checked;
     const extras=standard.filter(n=>$('extra'+n).checked).map(n=>({key:n.toLowerCase(),label:n,amount:n==='Security'?securityCost(securityHours):api.intakeRates[n.toLowerCase()]}));
@@ -387,7 +405,7 @@ async function mountBookings(api,toast,go){
 }
 async function mountCalendar(api,go,toast){
  const mountBody=document.body;
- const initialRows=await api.calendar();const unchanged=initialRows.length===2&&initialRows.some(r=>r.id==='sophia'&&r.date==='2026-11-21')&&initialRows.some(r=>r.id==='amara'&&r.date==='2026-11-28');
+ const initialRows=await api.calendar(),original=api.original('sophia');const unchanged=!!original&&initialRows.length===2&&initialRows.some(r=>r.id==='sophia'&&r.date==='2026-11-21')&&initialRows.some(r=>r.id==='amara'&&r.date==='2026-11-28');
  const listUpcoming=async()=> (await api.list({filter:'upcoming'})).filter(r=>r.type!=='Blackout'&&!r.cancelled);
  if(!unchanged||(await listUpcoming()).some(r=>r.revision!==api.original(r.id)?.revision)){
   const exportButton=document.createElement('button');
@@ -412,14 +430,14 @@ async function mountCalendar(api,go,toast){
   $('selectedDateSubtitle').textContent=found?(balance(found)===0?'1 reservation booked · Paid in full':'1 reservation booked · Entire facility reserved'):'Date open · Ready for reservations';$('selectedDateBadge').textContent=found?'Booked':'Available';$('selectedDateBadge').className=found&&balance(found)>0?'badge badge-due':'badge badge-paid';
   if(found){
    $('dayScheduleContent').innerHTML=defaultCard;
-   const original=api.original('sophia');replaceMoney($('dayScheduleContent'),[[original.total,found.total],[original.paid,found.paid],[balance(original),balance(found)]]);
+   replaceMoney($('dayScheduleContent'),[[detailTemplate.total,found.total],[detailTemplate.paid,found.paid],[detailTemplate.balance,balance(found)]]);
    const heading=$('dayScheduleContent').querySelector('h4');if(heading)heading.textContent=found.client;
    const subtitle=heading?.nextElementSibling;if(subtitle)subtitle.textContent=(found.eventLabel||found.type)+' · Contract #'+found.contract;
    const badge=$('dayScheduleContent').querySelector('.badge');if(badge&&balance(found)===0){badge.textContent='Paid in Full';badge.className='badge badge-paid';}
    const metadata=heading?.parentElement.children[2];if(metadata){metadata.querySelector('strong').textContent=rentalText(found.rentalWindow);metadata.lastChild.textContent=found.guestCount!=null?' · '+found.guestCount+' Guests':' · —';}
    if(balance(found)===0){const summary=$('dayScheduleContent').querySelector('span[style*="warning-text"]');if(summary){summary.textContent='Balance: '+money(0);summary.style.color='var(--success-text)';}const action=$('dayScheduleContent').querySelector('a.btn-primary');if(action){action.className='btn btn-quiet btn-sm';action.href='#/booking/'+found.id;action.textContent='Contract PDF';}}
 
-   if(found.id!=='sophia'||found.revision!==api.original('sophia').revision){
+   if(!original||found.id!==original.id||found.revision!==original.revision){
     const badge=$('dayScheduleContent').querySelector('.badge'),variant=rowVariant(found,api.today);
     badge.textContent=found.type==='Blackout'?'Blocked date':found.total==null?'Needs agreed price':found.balance===0?'Paid in Full':'Balance due';badge.className='badge '+(found.type==='Blackout'?'badge-blocked':found.total==null?'badge-unpriced':found.balance===0?'badge-paid':'badge-due');
     const summary=$('dayScheduleContent').querySelector('span[style*="warning-text"]');if(summary)summary.textContent='Balance: '+(found.total==null?'Not agreed':money(found.balance));const action=$('dayScheduleContent').querySelector('a.btn-primary');if(action&&found.total==null){action.textContent='Set price';action.href='#/booking/'+found.id+'/edit';}if(found.type==='Blackout'){const action=$('dayScheduleContent').querySelector('a.btn-quiet');if(action)action.textContent='Details';}
@@ -441,7 +459,7 @@ async function mountCalendar(api,go,toast){
   }
  }
  document.body.addEventListener('click',async e=>{const cell=e.target.closest('[data-day]');if(cell?.tagName==='BUTTON'){const next=(await api.list()).find(r=>r.date>=api.today&&r.type!=='Blackout'&&!r.cancelled);if(next){year=Number(next.date.slice(0,4));month=Number(next.date.slice(5,7));await renderMonth();await select(Number(next.date.slice(-2)));}}else if(cell)await select(Number(cell.dataset.day));});
- if(!unchanged){const tb=$('btnTodayMonth');if(tb&&/^\d{4}-\d{2}-\d{2}$/.test(api.today))tb.textContent='Today ('+new Date(api.today+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+')';await renderMonth();await select(Number(api.today.slice(-2)));}else{const selected=initialRows.find(r=>r.id==='sophia'),original=api.original('sophia');if(['client','type','contract','total','paid','guestCount','rentalWindow'].some(key=>JSON.stringify(selected[key])!==JSON.stringify(original[key])))await select(21);}
+ if(!unchanged){const tb=$('btnTodayMonth');if(tb&&/^\d{4}-\d{2}-\d{2}$/.test(api.today))tb.textContent='Today ('+new Date(api.today+'T12:00:00Z').toLocaleDateString('en-US',{month:'short',day:'numeric',timeZone:'UTC'})+')';await renderMonth();await select(Number(api.today.slice(-2)));}else{const selected=initialRows.find(r=>r.id==='sophia');if(['client','type','contract','total','paid','guestCount','rentalWindow'].some(key=>JSON.stringify(selected[key])!==JSON.stringify(original[key])))await select(21);}
  $('btnPrevMonth').addEventListener('click',async()=>{if(--month<1){month=12;year--;}await renderMonth();});$('btnNextMonth').addEventListener('click',async()=>{if(++month>12){month=1;year++;}await renderMonth();});$('btnTodayMonth').addEventListener('click',async()=>{year=Number(api.today.slice(0,4));month=Number(api.today.slice(5,7));await renderMonth();await select(Number(api.today.slice(-2)));});
 }
 
@@ -499,14 +517,23 @@ async function mountHttpOverview(api){
   const target=row.querySelector('a');if(target)target.href=item.target||'#/booking/'+r.id;const settle=row.querySelector('[data-action="overview-0"]');if(settle)settle.dataset.bookingId=r.id;
   nodes.push(row);
  }
+ for(const item of attention.filter(entry=>entry.kind==='signing')){
+  const row=templates[0].cloneNode(true);
+  row.querySelector('h5').textContent=item.label+' · '+item.record.client;
+  row.querySelector('p').textContent=item.record.date+' · '+item.record.type+' · '+item.record.contract;
+  const action=row.querySelector('a');
+  if(action){action.href=item.target;action.textContent='View booking';}
+  row.querySelector('[data-action="overview-0"]')?.remove();
+  nodes.push(row);
+ }
  list.replaceChildren(...nodes);document.querySelector('.triage-card .badge').textContent=attention.length+' actionable';document.querySelector('.triage-card .card-subtitle').textContent=document.querySelector('.triage-card .card-subtitle').textContent.replace(/\d+ items/,attention.length+' items');
  {const lead=document.querySelector('.page-description');if(lead&&/^\d{4}-\d{2}-\d{2}$/.test(api.today)){const rest=lead.textContent.split('·').slice(1).join('·');lead.textContent=new Date(api.today+'T12:00:00Z').toLocaleDateString('en-US',{weekday:'long',year:'numeric',month:'long',day:'numeric',timeZone:'UTC'})+(rest?' ·'+rest:'');}const left=Number(data.settledBalance||0),skip=data.settledBalance!==undefined;document.querySelector('.stat-note').textContent='Across '+rows.filter(r=>r.balance>0&&!r.cancelled&&!(skip&&r.settled)).length+' priced open balances'+(left>0?' · $'+left.toLocaleString('en-US')+' on settled events not counted':'');}
  const group=document.querySelector('.events-trio'),samples=[...group.children].map(n=>n.cloneNode(true));
  const next=rows.filter(r=>r.date>=api.today&&!r.cancelled&&r.type!=='Blackout').slice(0,3);
  group.replaceChildren(...next.map((r,i)=>{const templateIndex=r.total!=null&&r.balance===0?1:i===1?0:Math.min(i,2);const node=samples[templateIndex].cloneNode(true),old=api.original(['sophia','amara','mateo'][templateIndex]);
   if(old)replaceMoney(node,[[old.total,r.total],[old.paid,r.paid],[balance(old),r.balance]]);
-  if(r.id!==old?.id||r.client!==old.client||r.date!==old.date||r.type!==old.type||r.contract!==old.contract||r.guestCount!==old.guestCount){node.querySelector('.badge').textContent=r.balance>0?'Balance due':'Paid in full';node.querySelector('h3').textContent=r.client;const date=new Date(r.date+'T12:00:00Z'),pill=node.querySelector('.date-pill');pill.firstChild.textContent=date.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})+' ';pill.querySelector('span').textContent=r.date.slice(-2);pill.lastChild.textContent=' · '+date.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'});node.querySelector('h3 + p').textContent=r.type+' · '+(r.guestCount??'—')+' guests · Contract #'+(r.contract||'—');}
-  if(r.id!==old?.id||r.total!==old.total||r.paid!==old.paid){const financial=node.children[1];financial.children[0].querySelector('strong').textContent=r.total==null?'Not agreed':money(r.total);financial.children[1].querySelector('strong').textContent=money(r.paid);financial.children[2].textContent='Balance: '+(r.total==null?'Not agreed':money(r.balance));const badge=node.querySelector('.badge');badge.textContent=r.total==null?'Needs agreed price':r.balance===0?'Paid in full':'Balance due';badge.className='badge '+(r.total==null?'badge-unpriced':r.balance===0?'badge-paid':'badge-due');const pay=node.querySelector('a[href$="/pay"]');if(pay){pay.textContent=r.total==null?'Set price':r.balance===0?'Details':'Pay '+money(r.balance);pay.href='#/booking/'+r.id+(r.total==null?'/edit':r.balance===0?'':'/pay');}}
+  if(!old||r.id!==old.id||r.client!==old.client||r.date!==old.date||r.type!==old.type||r.contract!==old.contract||r.guestCount!==old.guestCount){node.querySelector('.badge').textContent=r.balance>0?'Balance due':'Paid in full';node.querySelector('h3').textContent=r.client;const date=new Date(r.date+'T12:00:00Z'),pill=node.querySelector('.date-pill');pill.firstChild.textContent=date.toLocaleDateString('en-US',{month:'short',timeZone:'UTC'})+' ';pill.querySelector('span').textContent=r.date.slice(-2);pill.lastChild.textContent=' · '+date.toLocaleDateString('en-US',{weekday:'short',timeZone:'UTC'});node.querySelector('h3 + p').textContent=r.type+' · '+(r.guestCount??'—')+' guests · Contract #'+(r.contract||'—');}
+  if(!old||r.id!==old.id||r.total!==old.total||r.paid!==old.paid){const financial=node.children[1];financial.children[0].querySelector('strong').textContent=r.total==null?'Not agreed':money(r.total);financial.children[1].querySelector('strong').textContent=money(r.paid);financial.children[2].textContent='Balance: '+(r.total==null?'Not agreed':money(r.balance));const badge=node.querySelector('.badge');badge.textContent=r.total==null?'Needs agreed price':r.balance===0?'Paid in full':'Balance due';badge.className='badge '+(r.total==null?'badge-unpriced':r.balance===0?'badge-paid':'badge-due');const pay=node.querySelector('a[href$="/pay"]');if(pay){pay.textContent=r.total==null?'Set price':r.balance===0?'Details':'Pay '+money(r.balance);pay.href='#/booking/'+r.id+(r.total==null?'/edit':r.balance===0?'':'/pay');}}
   node.querySelectorAll('a').forEach(a=>{const href=a.getAttribute('href'),suffix=href.endsWith('/pay')?'/pay':href.endsWith('/edit')?'/edit':'';a.href='#/booking/'+encodeURIComponent(r.id)+suffix;});return node;}));
 }
 

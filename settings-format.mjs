@@ -59,6 +59,22 @@ const bindingLabels={
 };
 export function auditDescription(entry,mask){
  const label=Object.hasOwn(auditLabels,entry.action)?auditLabels[entry.action]:'Changed settings';
+ if(entry.area==='signing'){
+  return ({
+   setting_changed:'Updated signing settings',secret_replaced:'Replaced the SignWell API key',
+   connection_tested:'Checked the SignWell connection',draft_started:'Started preparing a signature request',
+   draft_created:'Created a SignWell draft',draft_reconciled:'Matched a SignWell draft',
+   send_started:'Requested signature invitations',sent:'Sent a signature request',viewed:'Renter viewed the agreement',
+   waiting:'Renter signed the agreement',finalizing:'Both signers signed the agreement',
+   completed:'Archived the signed agreement',reminder_started:'Requested a signature reminder',
+   reminded:'Sent a signature reminder',reminder_unconfirmed:'Signature reminder unconfirmed',
+   cancel_started:'Requested cancellation',cancelled:'Cancelled the signature request',
+   declined:'Signature declined',expired:'Signature request expired',bounced:'Signature email bounced',
+   notice_started:'Started the renter notice',notice_sent:'Sent the renter notice',notice_failed:'Renter notice unconfirmed',
+   render_failed:'Signing PDF failed',render_interrupted:'Signing preparation interrupted',
+   fields_rejected:'Signing fields could not be verified'
+  })[entry.action]||'Updated signing';
+ }
  if(entry.area==='helper'){
   if(entry.action==='secret_replaced')return 'Rotated the shared secret';
   if(entry.action==='secret_undone')return 'Restored the shared secret';

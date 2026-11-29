@@ -1,17 +1,18 @@
-import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.11.2';
+import {signingSettings} from './settings-signing-ui.mjs?v=2.12.4';
+import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.4';
 
-import {node,button,group,heading,field} from './settings-controls.mjs?v=2.11.2';
-import {phase2Error} from './settings-phase2-format.mjs?v=2.11.2';
-import {settingsSections as sections} from './routes.mjs?v=2.11.2';
-import {helperSettings} from './settings-helper-ui.mjs?v=2.11.2';
-import {emailSettings} from './settings-email-ui.mjs?v=2.11.2';
-import {healthSettings} from './settings-health-ui.mjs?v=2.11.2';
-import {wordingSettings} from './settings-wording-ui.mjs?v=2.11.2';
-import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.11.2';
+import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.4';
+import {phase2Error} from './settings-phase2-format.mjs?v=2.12.4';
+import {settingsSections as sections} from './routes.mjs?v=2.12.4';
+import {helperSettings} from './settings-helper-ui.mjs?v=2.12.4';
+import {emailSettings} from './settings-email-ui.mjs?v=2.12.4';
+import {healthSettings} from './settings-health-ui.mjs?v=2.12.4';
+import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.4';
+import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.4';
 
-const phase2={helper:helperSettings,email:emailSettings,health:healthSettings,wording:wordingSettings};
+const phase2={helper:helperSettings,email:emailSettings,health:healthSettings,wording:wordingSettings,signing:signingSettings};
 const squarePath='/settings/square';
-const auditAreas={people:sections.people,square:sections.square,helper:sections.helper,email:sections.email};
+const auditAreas={people:sections.people,square:sections.square,helper:sections.helper,email:sections.email,signing:sections.signing};
 const pageSize=50;
 
 function table(labels,rows){
@@ -69,7 +70,7 @@ export async function mountSettings({api,auth,route,access,actor,signal,toast,re
  const showError=message=>{banner.textContent=message;banner.hidden=false;};
  content.append(banner);
 
- function modal(title,body,label,action,disabled=false){
+ function modal(title,body,label,action,disabled=false,cancelLabel='Cancel'){
   const opener=document.activeElement;
   const previous=currentDialog;
   if(previous)previous.backdrop.hidden=true;
@@ -87,7 +88,7 @@ export async function mountSettings({api,auth,route,access,actor,signal,toast,re
   const closeButton=node('button','modal-close-btn','×');
   closeButton.type='button';
   closeButton.setAttribute('aria-label','Close');
-  const cancel=button('Cancel',()=>close());
+  const cancel=button(cancelLabel,()=>close());
   const submit=label?button(label,()=>action(handle),{primary:true,disabled}):null;
   const footer=group('modal-actions',cancel,...(submit?[submit]:[]));
   dialog.append(group('modal-header',heading,closeButton),...body,error,footer);

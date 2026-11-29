@@ -32,14 +32,23 @@ export function positionBookingMenu(menu){
  }else menu.style.maxHeight=Math.max(44,below)+'px';
 }
 
+export function bookingMenuItems(menu){
+ return [...menu.querySelectorAll('[role="menuitem"]:not([hidden]):not(:disabled)')];
+}
+
 export function rowMenuKeyboard(e){
- const trigger=e.target.closest('[data-toggle-menu]'),menu=e.target.closest('.dropdown-menu[open],.more-dropdown-menu[open]');
- const itemsFor=panel=>[...(panel?.querySelectorAll('.dropdown-item,.more-menu-item:not([hidden])')||[])];
+ const trigger=e.target.closest('[data-toggle-menu]');
+ const panel=trigger&&document.getElementById(trigger.dataset.toggleMenu);
+ const menu=e.target.closest('.dropdown-menu[open],.more-dropdown-menu[open]') ||
+  (panel?.matches('.more-dropdown-menu[open]') ? panel : null);
+ const itemsFor=panel=>panel?.matches('.more-dropdown-menu') ? bookingMenuItems(panel)
+  : [...(panel?.querySelectorAll('.dropdown-item')||[])];
  if(trigger&&['ArrowDown','ArrowUp'].includes(e.key)){
   e.preventDefault();
   if(trigger.getAttribute('aria-expanded')!=='true')trigger.click();
   const items=itemsFor(document.getElementById(trigger.dataset.toggleMenu));
   (e.key==='ArrowUp'?items[items.length-1]:items[0])?.focus();
+  return;
  }
  if(menu&&['ArrowDown','ArrowUp','Home','End','Escape','Tab'].includes(e.key)){
   if(e.key==='Tab'&&!menu.matches('.more-dropdown-menu'))return;

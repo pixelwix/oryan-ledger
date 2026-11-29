@@ -1,10 +1,11 @@
-import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.11.2';
-import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.11.2';
-import {bookingMessage_} from './email-template.mjs?v=2.11.2';
-import {validDocumentEmail} from './document-email-address.mjs?v=2.11.2';
-import {contractAllowed} from './document-state.mjs?v=2.11.2';
-import {downloadBlob} from './ledger-export.mjs?v=2.11.2';
-import paymentScreen from './screens/record-payment.mjs?v=2.11.2';
+import {offerSigningReplacement} from './signing-ui.mjs?v=2.12.4';
+import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.12.4';
+import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.12.4';
+import {bookingMessage_} from './email-template.mjs?v=2.12.4';
+import {validDocumentEmail} from './document-email-address.mjs?v=2.12.4';
+import {contractAllowed} from './document-state.mjs?v=2.12.4';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.4';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.4';
 
 const opening = new WeakSet();
 const reminderRequests = new WeakMap();
@@ -446,7 +447,18 @@ export async function openBookingAction({api,id,action,opener,go,exportKind}) {
       }
       await api.commandBatch(batch);
      }
-    } else await api.commands(action,id,values);
+    } else {
+     try{await api.commands(action,id,values);}
+     catch(failure){
+      if(!api.signing||!['contact','reschedule'].includes(action)||
+         !failure.message.includes('Cancel the open signature request'))throw failure;
+      await offerSigningReplacement({api,record,type:action,values,opener:submit,onDone:message=>{
+       cleanup();
+       go('#/booking/'+encodeURIComponent(id),message);
+      }});
+      return;
+     }
+    }
     if (!modal.isConnected) return;
     cleanup();
     if (action === 'cancel') { go('#/bookings','Booking cancelled.'); return; }

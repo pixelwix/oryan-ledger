@@ -30,7 +30,7 @@ export function mountSignIn({ auth, assetBase = './', onRetry = () => {}, toast 
 
   function ensureCss() {
     if (cssLoaded) return; cssLoaded = true;
-    const link = el('link', { rel: 'stylesheet', href: assetBase + 'signin.css?v=2.11.2', id: 'signinStyles' });
+    const link = el('link', { rel: 'stylesheet', href: assetBase + 'signin.css?v=2.12.4', id: 'signinStyles' });
     document.head.append(link);
   }
 
@@ -121,14 +121,14 @@ export function mountSignIn({ auth, assetBase = './', onRetry = () => {}, toast 
   function syncInert() { if (document.body) document.body.inert = Boolean(overlay); }
 
   /** Alternative A: a quiet account line below the page content (below the fold; nothing above it moves). */
-  function footer({ email, isOwner, version, notes }) {
+  function footer({ email, isOwner, isSuperAdmin, version, notes }) {
     document.getElementById('accountControlFooter')?.remove();
     ensureCss();
     const bar = el('footer', { class: 'account-footer-bar', id: 'accountControlFooter' }), inner = el('div', { class: 'account-footer-inner' });
     const info = el('div', { class: 'account-footer-info' }), who = el('span', {});
     who.append(document.createTextNode('Signed in as '), el('strong', { class: 'account-footer-user' }, email));
     info.append(who);
-    if (isOwner) info.append(el('span', { class: 'badge badge-settled', style: 'font-size:11px;padding:2px 6px;' }, 'Owner'));
+    if (isOwner) info.append(el('span', { class: 'badge badge-settled', style: 'font-size:11px;padding:2px 6px;' }, isSuperAdmin === true ? 'Super admin' : 'Owner'));
     const actions = el('div', { class: 'account-footer-actions' }), out = el('button', { type: 'button', class: 'btn-signout-link', id: 'btnSignOut' });
     out.insertAdjacentHTML('beforeend', SIGN_OUT); out.append(document.createTextNode('Sign out'));
     out.addEventListener('click', async () => { out.disabled=true;try{await auth.signOut();location.reload();}catch{out.disabled=false;toast('Sign-out could not be confirmed. Reconnect and try again.');} });

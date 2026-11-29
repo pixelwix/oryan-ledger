@@ -1,14 +1,14 @@
-import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.11.2';
-import {closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.11.2';
-import {createHttpLedgerApi} from './http-adapter.mjs?v=2.11.2';
-import {readStates} from './read-states.mjs?v=2.11.2';
-import {createLedgerApi,money,balance} from './adapter.mjs?v=2.11.2';
-import {parseRoute} from './routes.mjs?v=2.11.2';
-import {CHANGELOG,VERSION} from './changelog.mjs?v=2.11.2';
-import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.11.2';
-import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.11.2';
-import {mountFlows} from './flows.mjs?v=2.11.2';
-const presentation=await fetch('./presentation.json?v=2.11.2').then(r=>r.json());
+import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.12.4';
+import {bookingMenuItems,closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.12.4';
+import {createHttpLedgerApi} from './http-adapter.mjs?v=2.12.4';
+import {readStates} from './read-states.mjs?v=2.12.4';
+import {createLedgerApi,money,balance} from './adapter.mjs?v=2.12.4';
+import {parseRoute} from './routes.mjs?v=2.12.4';
+import {CHANGELOG,VERSION} from './changelog.mjs?v=2.12.4';
+import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.12.4';
+import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.12.4';
+import {mountFlows} from './flows.mjs?v=2.12.4';
+const presentation=await fetch('./presentation.json?v=2.12.4').then(r=>r.json());
 // A hosted Worker address and Google client ID come ONLY from the app's own app-config.json (public values written at deploy time).
 // The URL can only select a loopback Worker for local development; it can never point the app (and its token) at another server.
 const appConfig=await fetch('./app-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -27,7 +27,7 @@ function clearSettingsAccess(){
  syncSettingsChrome(document.body,{owner:false});
 }
 if(clientId){
- const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.11.2'),import('./signin-ui.mjs?v=2.11.2')]);
+ const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.12.4'),import('./signin-ui.mjs?v=2.12.4')]);
  auth=createAuth({clientId,origin:workerOrigin,onState:(state,info)=>{if(state!=='signed-in'||me?.actor&&me.actor!==info.email)clearSettingsAccess();
   signin?.render(state,info);documentsWarm?.sync();
   if(state==='signed-in'&&resumeSettings){resumeSettings=false;queueMicrotask(()=>gate().then(render));}}});
@@ -45,13 +45,11 @@ export function go(hash,message,noticeFocus){
  if(message)routeToast={hash,message,focus:noticeFocus};
  if(location.hash===hash)render();else location.hash=hash;
 }
-export function closeSheet(){go(returnHash||'#/booking/'+(activeRoute.id||'sophia'));focusId=returnFocus;}
+export function closeSheet(){focusId=returnFocus;go(returnHash||'#/booking/'+(activeRoute?.id||'sophia'));}
 export async function render(){
  if(activeRoute?.screen==='booking'&&location.hash!==mountedHash)closeOpenMenus();
  const identity=auth?.signedIn?me:null;
  const access=settingsAccess(identity,settingsOverview);
- const route=parseRoute(location.hash);
- if(route.screen==='settings'&&!access.owner){location.replace('#/overview');return;}
  if(navigationGuard?.()){
   if(location.hash===mountedHash)return;
   if(!window.confirm('Leave Contract wording and discard unsaved edits?')){
@@ -67,6 +65,8 @@ export async function render(){
  routeToast=undefined;
  const loading=workerOrigin?setTimeout(()=>{if(ticket===renderSequence)states.show('loading');},120):null;
  try{
+  const route=parseRoute(hash);
+  if(route.screen==='settings'&&!access.owner){clearTimeout(loading);location.replace('#/overview');return;}
   ledgerApi.beginRead?.();
   if(workerOrigin){
    if(route.screen==='overview')await Promise.all([ledgerApi.summary(),ledgerApi.attention()]);
@@ -76,13 +76,16 @@ export async function render(){
    if(['bookings','new-booking'].includes(route.screen))await ledgerApi.list();
    if(['booking','record-payment','edit-booking'].includes(route.screen))await ledgerApi.detail(route.id);
   }
-  const module=await import('./screens/'+route.screen+'.mjs?v=2.11.2');
+  const module=await import('./screens/'+route.screen+'.mjs?v=2.12.4');
   const presentation=await ledgerApi.presentation(route.screen==='settings'?'overview':route.screen);
   if(ticket!==renderSequence||hash!==location.hash||access.owner&&identity!==me){clearTimeout(loading);return;}
   const style=document.getElementById('routeStyles')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'routeStyles'}));style.textContent=module.styles;
   const body=document.createElement('body');body.innerHTML=module.default(presentation);syncSettingsChrome(body,{...access,active:route.screen==='settings',production:settingsOverview?.environment==='production'});{const kept=document.querySelector('.app-header'),fresh=body.querySelector('.app-header');
    // One header for the whole app: keep the same element on every screen, change only which tab is current. Nothing in it moves.
    if(kept&&fresh){for(const link of kept.querySelectorAll('.nav-link')){const next=fresh.querySelector('.nav-link[href="'+link.getAttribute('href')+'"]');if(next){link.classList.toggle('active',next.classList.contains('active'));if(next.hasAttribute('aria-current'))link.setAttribute('aria-current',next.getAttribute('aria-current'));else link.removeAttribute('aria-current');}}fresh.replaceWith(kept);}}
+  // Keep live templates out of view and out of the tab order until hydrated.
+  // Non-inherited opacity avoids triggering descendant visibility transitions.
+  if(workerOrigin){body.style.opacity='0';body.inert=true;}
   document.body.replaceWith(body);
   if(access.owner)syncSettingsChrome(body,{...access,active:route.screen==='settings',production:settingsOverview?.environment==='production'});
   if(route.screen==='insights'&&activeRoute?.screen!=='insights')window.scrollTo(0,0);
@@ -99,18 +102,40 @@ export async function render(){
    }});
   }else await mountFlows({api:ledgerApi,route,go,toast,closeSheet});
   if(ticket!==renderSequence||hash!==location.hash){clearTimeout(loading);return;}
+  signin?.syncInert();
+  if(workerOrigin){body.style.removeProperty('opacity');if(!signin)body.inert=false;}
   if(focusId){document.querySelector(focusId)?.focus({preventScroll:true});focusId=null;}
   ledgerApi.endRead?.();
   clearTimeout(loading);states.clear('loading');states.clear('error');
+  delete document.documentElement.dataset.readError;
   if(workerOrigin&&navigator.onLine===false)states.show('offline');
-  if(auth&&me)signin.footer({email:me.actor,isOwner:me.isOwner,version:VERSION,notes:CHANGELOG});
-  signin?.syncInert();
-  document.documentElement.dataset.ready=route.screen;
+  if(auth&&me)signin.footer({email:me.actor,isOwner:me.isOwner,isSuperAdmin:me.isSuperAdmin,version:VERSION,notes:CHANGELOG});
   if(notice){
    if(notice.focus)document.querySelector(notice.focus)?.focus({preventScroll:true});
    toast(notice.message);
   }
- }catch(error){clearTimeout(loading);if(ticket!==renderSequence||hash!==location.hash)return;ledgerApi.endRead?.();states.clear('loading');if(error?.auth){gate().then(()=>render());return;}if(workerOrigin){states.show('error');document.documentElement.dataset.readError='true';}else toast(error.message);}
+  document.documentElement.dataset.ready=route.screen;
+ }catch(error){
+  clearTimeout(loading);
+  if(ticket!==renderSequence||hash!==location.hash)return;
+  ledgerApi.endRead?.();states.clear('loading');
+  console.error('Unable to render ledger screen.',error);
+  if(!workerOrigin){toast(error.message);return;}
+  settingsScreen?.abort();settingsScreen=null;
+  activeRoute=undefined;mountedHash=undefined;
+  const failedBody=document.body;
+  const body=document.createElement('body');
+  body.className=failedBody.className;
+  const main=document.createElement('main');
+  main.className='main-content';
+  body.append(...failedBody.querySelectorAll(':scope > .app-header, :scope > .mobile-top-bar, :scope > .production-strip'),
+   main,...failedBody.querySelectorAll(':scope > .mobile-bottom-bar'));
+  failedBody.replaceWith(body);
+  document.title='O’Ryan Event Center';
+  signin?.syncInert();
+  if(error?.auth){gate().then(()=>render());return;}
+  states.show('error');document.documentElement.dataset.readError='true';
+ }
 }
 document.addEventListener('click',e=>{
  // Preserve the locked href used by the polish breadcrumb hit-area selector.
@@ -140,7 +165,7 @@ document.addEventListener('click',e=>{
    else closeRowMenu(menu);
   }else if(open){
    positionBookingMenu(menu);
-   if(e.detail===0)menu.querySelector('[role=menuitem]:not([hidden])')?.focus();
+   if(e.detail===0)bookingMenuItems(menu)[0]?.focus();
   }
   return;
  }
