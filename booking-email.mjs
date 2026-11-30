@@ -1,6 +1,6 @@
-import {businessToday} from './business-date.mjs?v=2.12.7';
-import {shiftDay} from './due-date.mjs?v=2.12.7';
-import {reminderFields} from './reminder-message.mjs?v=2.12.7';
+import {businessToday} from './business-date.mjs?v=2.12.8';
+import {shiftDay} from './due-date.mjs?v=2.12.8';
+import {reminderFields} from './reminder-message.mjs?v=2.12.8';
 
 export const bookingEmailLabels = Object.freeze({
  confirmation:'Booking confirmation', paid:'Paid in full', refund:'Refund notice',

@@ -1,6 +1,6 @@
-import {actions,badge,button,card,checkbox,field,group,heading,node,statusRow} from './settings-controls.mjs?v=2.12.7';
-import {credentialStatus,storageWarning} from './settings-format.mjs?v=2.12.7';
-import {helperStatus,phase2Date,phase2Error} from './settings-phase2-format.mjs?v=2.12.7';
+import {actions,badge,button,card,checkbox,field,group,heading,node,statusRow} from './settings-controls.mjs?v=2.12.8';
+import {credentialStatus,storageWarning} from './settings-format.mjs?v=2.12.8';
+import {helperStatus,phase2Date,phase2Error} from './settings-phase2-format.mjs?v=2.12.8';
 
 const path='/settings/helper';
 

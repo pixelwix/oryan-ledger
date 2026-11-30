@@ -1,14 +1,14 @@
-import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.12.7';
-import {bookingMenuItems,closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.12.7';
-import {createHttpLedgerApi} from './http-adapter.mjs?v=2.12.7';
-import {readStates} from './read-states.mjs?v=2.12.7';
-import {createLedgerApi,money,balance} from './adapter.mjs?v=2.12.7';
-import {parseRoute} from './routes.mjs?v=2.12.7';
-import {CHANGELOG,VERSION} from './changelog.mjs?v=2.12.7';
-import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.12.7';
-import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.12.7';
-import {mountFlows} from './flows.mjs?v=2.12.7';
-const presentation=await fetch('./presentation.json?v=2.12.7').then(r=>r.json());
+import {startDocumentsWarm,DOCUMENTS_WARM_MINUTES} from './documents-lifecycle.mjs?v=2.12.8';
+import {bookingMenuItems,closeOpenMenus,closeRowMenu,installMenuAutoClose,positionBookingMenu,positionRowMenu,rowMenuKeyboard} from './row-menu.mjs?v=2.12.8';
+import {createHttpLedgerApi} from './http-adapter.mjs?v=2.12.8';
+import {readStates} from './read-states.mjs?v=2.12.8';
+import {createLedgerApi,money,balance} from './adapter.mjs?v=2.12.8';
+import {parseRoute} from './routes.mjs?v=2.12.8';
+import {CHANGELOG,VERSION} from './changelog.mjs?v=2.12.8';
+import {savedTheme,applyTheme,effectiveTheme,syncTheme} from './theme.mjs?v=2.12.8';
+import {settingsAccess, syncSettingsChrome} from './settings-access.mjs?v=2.12.8';
+import {mountFlows} from './flows.mjs?v=2.12.8';
+const presentation=await fetch('./presentation.json?v=2.12.8').then(r=>r.json());
 // A hosted Worker address and Google client ID come ONLY from the app's own app-config.json (public values written at deploy time).
 // The URL can only select a loopback Worker for local development; it can never point the app (and its token) at another server.
 const appConfig=await fetch('./app-config.json',{cache:'no-store'}).then(r=>r.ok?r.json():null).catch(()=>null);
@@ -27,7 +27,7 @@ function clearSettingsAccess(){
  syncSettingsChrome(document.body,{owner:false});
 }
 if(clientId){
- const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.12.7'),import('./signin-ui.mjs?v=2.12.7')]);
+ const [{createAuth},{mountSignIn}]=await Promise.all([import('./auth.mjs?v=2.12.8'),import('./signin-ui.mjs?v=2.12.8')]);
  auth=createAuth({clientId,origin:workerOrigin,onState:(state,info)=>{if(state!=='signed-in'||me?.actor&&me.actor!==info.email)clearSettingsAccess();
   signin?.render(state,info);documentsWarm?.sync();
   if(state==='signed-in'&&resumeSettings){resumeSettings=false;queueMicrotask(()=>gate().then(render));}}});
@@ -46,6 +46,28 @@ export function go(hash,message,noticeFocus){
  if(location.hash===hash)render();else location.hash=hash;
 }
 export function closeSheet(){focusId=returnFocus;go(returnHash||'#/booking/'+(activeRoute?.id||'sophia'));}
+// Keep the real header mounted while a loading or retry shell replaces page content.
+function readShell(){
+ const previous=document.body,body=document.createElement('body'),main=document.createElement('main');
+ main.className='main-content';
+ body.className=previous.className;
+ body.append(...previous.querySelectorAll(':scope > .app-header, :scope > .mobile-top-bar, :scope > .production-strip'),
+  main,...previous.querySelectorAll(':scope > .mobile-bottom-bar'));
+ previous.replaceWith(body);
+ signin?.syncInert();
+}
+function keepHeader(body){
+ const kept=document.body.querySelector('.app-header'),fresh=body.querySelector('.app-header');
+ if(!kept||!fresh)return;
+ for(const link of kept.querySelectorAll('.nav-link')){
+  const next=fresh.querySelector('.nav-link[href="'+link.getAttribute('href')+'"]');
+  if(!next)continue;
+  link.classList.toggle('active',next.classList.contains('active'));
+  if(next.hasAttribute('aria-current'))link.setAttribute('aria-current',next.getAttribute('aria-current'));
+  else link.removeAttribute('aria-current');
+ }
+ fresh.replaceWith(kept);
+}
 export async function render(){
  if(activeRoute?.screen==='booking'&&location.hash!==mountedHash)closeOpenMenus();
  const identity=auth?.signedIn?me:null;
@@ -58,15 +80,33 @@ export async function render(){
   }
  }
  settingsScreen?.abort();settingsScreen=null;
- const ticket=++renderSequence;
+ const ticket=++renderSequence,hash=location.hash;
+ const refreshing=hash===mountedHash;
+ const current=()=>ticket===renderSequence&&hash===location.hash;
+ const canMount=()=>{
+  if(!current())return false;
+  if(!auth||identity&&identity===me&&auth.signedIn)return true;
+  // A read can finish after the adapter waits for a renewed session.
+  void gate().then(()=>{if(current())return render();});
+  return false;
+ };
  document.documentElement.removeAttribute('data-ready');
- const hash=location.hash;
- const notice=routeToast?.hash===location.hash?routeToast:null;
+ const notice=routeToast?.hash===hash?routeToast:null;
  routeToast=undefined;
- const loading=workerOrigin?setTimeout(()=>{if(ticket===renderSequence)states.show('loading');},120):null;
+ const showLoading=()=>{
+  if(!current())return;
+  if(!document.body.querySelector('#read-loading'))readShell();
+  activeRoute=undefined;mountedHash=undefined;
+  states.show('loading');
+ };
+ let loading;
+ if(workerOrigin&&!refreshing){
+  if(mountedHash===undefined)showLoading();
+  else loading=setTimeout(showLoading,120);
+ }
  try{
   const route=parseRoute(hash);
-  if(route.screen==='settings'&&!access.owner){clearTimeout(loading);location.replace('#/overview');return;}
+  if(route.screen==='settings'&&!access.owner){location.replace('#/overview');return;}
   ledgerApi.beginRead?.();
   if(workerOrigin){
    if(route.screen==='overview')await Promise.all([ledgerApi.summary(),ledgerApi.attention()]);
@@ -76,37 +116,42 @@ export async function render(){
    if(['bookings','new-booking'].includes(route.screen))await ledgerApi.list();
    if(['booking','record-payment','edit-booking'].includes(route.screen))await ledgerApi.detail(route.id);
   }
-  const module=await import('./screens/'+route.screen+'.mjs?v=2.12.7');
+  const module=await import('./screens/'+route.screen+'.mjs?v=2.12.8');
   const presentation=await ledgerApi.presentation(route.screen==='settings'?'overview':route.screen);
-  if(ticket!==renderSequence||hash!==location.hash||access.owner&&identity!==me){clearTimeout(loading);return;}
-  const style=document.getElementById('routeStyles')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'routeStyles'}));style.textContent=module.styles;
-  const body=document.createElement('body');body.innerHTML=module.default(presentation);syncSettingsChrome(body,{...access,active:route.screen==='settings',production:settingsOverview?.environment==='production'});{const kept=document.querySelector('.app-header'),fresh=body.querySelector('.app-header');
-   // One header for the whole app: keep the same element on every screen, change only which tab is current. Nothing in it moves.
-   if(kept&&fresh){for(const link of kept.querySelectorAll('.nav-link')){const next=fresh.querySelector('.nav-link[href="'+link.getAttribute('href')+'"]');if(next){link.classList.toggle('active',next.classList.contains('active'));if(next.hasAttribute('aria-current'))link.setAttribute('aria-current',next.getAttribute('aria-current'));else link.removeAttribute('aria-current');}}fresh.replaceWith(kept);}}
-  // Keep live templates out of view and out of the tab order until hydrated.
-  // Non-inherited opacity avoids triggering descendant visibility transitions.
-  if(workerOrigin){body.style.opacity='0';body.inert=true;}
-  document.body.replaceWith(body);
-  if(access.owner)syncSettingsChrome(body,{...access,active:route.screen==='settings',production:settingsOverview?.environment==='production'});
-  if(route.screen==='insights'&&activeRoute?.screen!=='insights')window.scrollTo(0,0);
-  activeRoute=route;mountedHash=hash;document.body.style.overflow='';syncTheme();
+  if(!canMount())return;
+
+  // Hydrate templates off-page and swap only when the new content is ready.
+  const body=document.createElement('body'),afterMount=[];
+  const onMount=callback=>afterMount.push(callback);
+  body.innerHTML=module.default(presentation);
+  const syncChrome=()=>syncSettingsChrome(body,{...access,active:route.screen==='settings',production:settingsOverview?.environment==='production'});
+  syncChrome();
   if(route.screen==='settings'){
    settingsScreen=new AbortController();
    const {signal}=settingsScreen;
-   await module.mount({api:ledgerApi,auth,route,access,actor:identity.actor,signal,toast,guardNavigation:guard=>{
+   await module.mount({api:ledgerApi,auth,route,access,actor:identity.actor,signal,toast,body,guardNavigation:guard=>{
     navigationGuard=guard;
     signal.addEventListener('abort',()=>{navigationGuard=undefined;},{once:true});
    },refresh:environment=>{
     settingsOverview={...settingsOverview,environment};
-    syncSettingsChrome(document.body,{...access,active:true,production:environment==='production'});
+    syncChrome();
    }});
-  }else await mountFlows({api:ledgerApi,route,go,toast,closeSheet});
-  if(ticket!==renderSequence||hash!==location.hash){clearTimeout(loading);return;}
+  }else await mountFlows({api:ledgerApi,route,go,toast,closeSheet,body,onMount});
+  if(!canMount())return;
+
+  const style=document.getElementById('routeStyles')||document.head.appendChild(Object.assign(document.createElement('style'),{id:'routeStyles'}));
+  style.textContent=module.styles;
+  keepHeader(body);
+  if(access.owner)syncChrome();
+  const pendingToast=refreshing&&document.body.querySelector('.app-toast:not(.wording-undo)');
+  if(pendingToast)body.append(pendingToast);
+  document.body.replaceWith(body);
+  if(body.dataset.pageTitle)document.title=body.dataset.pageTitle;
+  if(route.screen==='insights'&&activeRoute?.screen!=='insights')window.scrollTo(0,0);
+  activeRoute=route;mountedHash=hash;syncTheme();
   signin?.syncInert();
-  if(workerOrigin){body.style.removeProperty('opacity');if(!signin)body.inert=false;}
+  for(const activate of afterMount)activate();
   if(focusId){document.querySelector(focusId)?.focus({preventScroll:true});focusId=null;}
-  ledgerApi.endRead?.();
-  clearTimeout(loading);states.clear('loading');states.clear('error');
   delete document.documentElement.dataset.readError;
   if(workerOrigin&&navigator.onLine===false)states.show('offline');
   if(auth&&me)signin.footer({email:me.actor,isOwner:me.isOwner,isSuperAdmin:me.isSuperAdmin,version:VERSION,notes:CHANGELOG});
@@ -116,25 +161,18 @@ export async function render(){
   }
   document.documentElement.dataset.ready=route.screen;
  }catch(error){
-  clearTimeout(loading);
-  if(ticket!==renderSequence||hash!==location.hash)return;
-  ledgerApi.endRead?.();states.clear('loading');
+  if(!current())return;
   console.error('Unable to render ledger screen.',error);
   if(!workerOrigin){toast(error.message);return;}
   settingsScreen?.abort();settingsScreen=null;
   activeRoute=undefined;mountedHash=undefined;
-  const failedBody=document.body;
-  const body=document.createElement('body');
-  body.className=failedBody.className;
-  const main=document.createElement('main');
-  main.className='main-content';
-  body.append(...failedBody.querySelectorAll(':scope > .app-header, :scope > .mobile-top-bar, :scope > .production-strip'),
-   main,...failedBody.querySelectorAll(':scope > .mobile-bottom-bar'));
-  failedBody.replaceWith(body);
+  readShell();
   document.title='O’Ryan Event Center';
-  signin?.syncInert();
   if(error?.auth){gate().then(()=>render());return;}
   states.show('error');document.documentElement.dataset.readError='true';
+ }finally{
+  clearTimeout(loading);
+  if(ticket===renderSequence)ledgerApi.endRead?.();
  }
 }
 document.addEventListener('click',e=>{

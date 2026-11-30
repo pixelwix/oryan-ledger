@@ -1,14 +1,14 @@
-import {signingSettings} from './settings-signing-ui.mjs?v=2.12.7';
-import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.7';
+import {signingSettings} from './settings-signing-ui.mjs?v=2.12.8';
+import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.8';
 
-import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.7';
-import {phase2Error} from './settings-phase2-format.mjs?v=2.12.7';
-import {settingsSections as sections} from './routes.mjs?v=2.12.7';
-import {helperSettings} from './settings-helper-ui.mjs?v=2.12.7';
-import {emailSettings} from './settings-email-ui.mjs?v=2.12.7';
-import {healthSettings} from './settings-health-ui.mjs?v=2.12.7';
-import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.7';
-import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.7';
+import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.8';
+import {phase2Error} from './settings-phase2-format.mjs?v=2.12.8';
+import {settingsSections as sections} from './routes.mjs?v=2.12.8';
+import {helperSettings} from './settings-helper-ui.mjs?v=2.12.8';
+import {emailSettings} from './settings-email-ui.mjs?v=2.12.8';
+import {healthSettings} from './settings-health-ui.mjs?v=2.12.8';
+import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.8';
+import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.8';
 
 const phase2={helper:helperSettings,email:emailSettings,health:healthSettings,wording:wordingSettings,signing:signingSettings};
 const squarePath='/settings/square';
@@ -44,8 +44,8 @@ function resultPanel(result,success='Success'){
  return panel;
 }
 
-export async function mountSettings({api,auth,route,access,actor,signal,toast,refresh,guardNavigation}){
- const screen=document.querySelector('#settings-screen');
+export async function mountSettings({api,auth,route,access,actor,signal,toast,refresh,guardNavigation,body}){
+ const screen=body.querySelector('#settings-screen');
  const content=node('section','settings-content');
  const label=sections[route.section];
  content.setAttribute('aria-label',label);

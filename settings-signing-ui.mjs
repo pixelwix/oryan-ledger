@@ -1,5 +1,5 @@
-import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.7';
-import {signingTestMarker} from './signing-notice.mjs?v=2.12.7';
+import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.8';
+import {signingTestMarker} from './signing-notice.mjs?v=2.12.8';
 
 const path = '/settings/signing';
 const signingError = error => ({

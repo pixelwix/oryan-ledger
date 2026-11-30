@@ -1,11 +1,11 @@
-import {offerSigningReplacement} from './signing-ui.mjs?v=2.12.7';
-import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.12.7';
-import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.12.7';
-import {bookingMessage_} from './email-template.mjs?v=2.12.7';
-import {validDocumentEmail} from './document-email-address.mjs?v=2.12.7';
-import {contractAllowed} from './document-state.mjs?v=2.12.7';
-import {downloadBlob} from './ledger-export.mjs?v=2.12.7';
-import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
+import {offerSigningReplacement} from './signing-ui.mjs?v=2.12.8';
+import {reminderEligible,reminderFields,reminderMessage_} from './reminder-message.mjs?v=2.12.8';
+import {bookingEmailFields,bookingEmailKinds,bookingEmailLabels,bookingRefunds} from './booking-email.mjs?v=2.12.8';
+import {bookingMessage_} from './email-template.mjs?v=2.12.8';
+import {validDocumentEmail} from './document-email-address.mjs?v=2.12.8';
+import {contractAllowed} from './document-state.mjs?v=2.12.8';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.8';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.8';
 
 const opening = new WeakSet();
 const reminderRequests = new WeakMap();
@@ -57,11 +57,11 @@ export function bookingActionButton(action, record, className) {
  return button;
 }
 
-export function mountBookingActions(record, api, documents) {
- const bar = document.querySelector('.primary-action-bar');
+export function mountBookingActions(record, api, documents, body) {
+ const bar = body.querySelector('.primary-action-bar');
  if (!bar) return;
  // Overlapping redraws can mount the same bar twice. Remove the entries and note this mount owns.
- document.querySelectorAll('.primary-action-bar [data-booking-action], [data-booking-action-note]').forEach(el => el.remove());
+ body.querySelectorAll('.primary-action-bar [data-booking-action], [data-booking-action-note]').forEach(el => el.remove());
  const menus = bar.querySelector('.booking-action-menus');
  const edit = menus.querySelector('#bookingEditMenu');
  const more = menus.querySelector('#moreActionsMenu');

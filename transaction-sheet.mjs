@@ -1,7 +1,7 @@
-import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
-import {readStates} from './read-states.mjs?v=2.12.7';
-import {transactionActions,transactionCommand} from './transaction-actions.mjs?v=2.12.7';
-import {issueReceiptWithProgress,mountDocuments} from './documents-ui.mjs?v=2.12.7';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.8';
+import {readStates} from './read-states.mjs?v=2.12.8';
+import {transactionActions,transactionCommand} from './transaction-actions.mjs?v=2.12.8';
+import {saveReceiptCopies} from './documents-ui.mjs?v=2.12.8';
 const opening=new WeakSet();
 export async function transactionSheet({api,id,transactionId,action,toast,go,opener}){
  if(opening.has(api)||document.getElementById('transactionModal'))return;
@@ -44,11 +44,16 @@ export async function transactionSheet({api,id,transactionId,action,toast,go,ope
   let saved=false;
   try{
    const command=transactionCommand(record,transactionId,action,Object.fromEntries(Object.entries(values).map(([k,input])=>[k,input.value])));
-   const before=api.documentsEnabled===false?[]:await api.documents(id).catch(()=>[]);
    const updated=await api.commands(command.type,id,command.values);saved=true;
    pending=false;dismiss();go('#/booking/'+encodeURIComponent(id));
-   if(api.documentsEnabled!==false){
-    api.documents(id).then(rows=>Promise.all(rows.filter(row=>!before.some(old=>old.id===row.id)&&row.kind!=='contract'&&row.status!=='saved'&&(row.source_revision==null||row.source_revision===updated.revision)).map(row=>issueReceiptWithProgress(api,id,row.id,toast)))).then(()=>{if(location.hash==='#/booking/'+encodeURIComponent(id))return mountDocuments(api,id,toast);}).catch(()=>toast('Change saved. Check Saved copies to issue or retry the PDF.'));
+   if(api.mode==='http'&&api.documentsEnabled!==false){
+    if(updated.receiptIds)void saveReceiptCopies(api,id,updated.receiptIds,toast);
+    else{
+     // Older Workers and command replays can lack the receipt IDs.
+     void api.documents(id).then(rows=>saveReceiptCopies(api,id,rows
+      .filter(row=>row.source_revision===updated.revision&&row.kind!=='contract'&&row.status!=='saved')
+      .map(row=>row.id),toast)).catch(()=>toast('Change saved. Check Saved copies to retry the PDF.'));
+    }
    }
   }catch(error){
    toast(error.message);

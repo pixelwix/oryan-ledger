@@ -1,12 +1,12 @@
-import {bookingIcs} from './calendar-export.mjs?v=2.12.7';
-export {bookingIcs} from './calendar-export.mjs?v=2.12.7';
-import {exportName} from './ledger-export.mjs?v=2.12.7';
-import {balanceDueDate} from './due-date.mjs?v=2.12.7';
-import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.12.7';
-import {businessToday,localTodayOverride} from './business-date.mjs?v=2.12.7';
+import {bookingIcs} from './calendar-export.mjs?v=2.12.8';
+export {bookingIcs} from './calendar-export.mjs?v=2.12.8';
+import {exportName} from './ledger-export.mjs?v=2.12.8';
+import {balanceDueDate} from './due-date.mjs?v=2.12.8';
+import {balanceAlert,depositAlert} from './attention-rules.mjs?v=2.12.8';
+import {businessToday,localTodayOverride} from './business-date.mjs?v=2.12.8';
 // HTTP is the sole data source in this adapter. Fixture adapter is presentation/price
 // helpers only; no read fallback and no Stage 3 command transport.
-import {createLedgerApi,balance} from './adapter.mjs?v=2.12.7';
+import {createLedgerApi,balance} from './adapter.mjs?v=2.12.8';
 export function localWorkerOrigin(value){const url=new URL(value);if(url.protocol!=='http:'||!['localhost','127.0.0.1','[::1]'].includes(url.hostname)||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be a loopback HTTP origin.');return url.origin;}
 export function hostedOrigin(value){const url=new URL(value);if(url.protocol!=='https:'||url.username||url.password||url.pathname!=='/'||url.search||url.hash)throw Error('Worker must be an exact https origin.');return url.origin;}
 export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,fetcher=fetch,onState=()=>{},auth=null,trustedOrigin=false,today,pageOrigin=globalThis.location?.origin,clock=()=>new Date()}){
@@ -56,7 +56,7 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
   const fingerprint=JSON.stringify({...command,expectedRevision:undefined}),scope=command.bookingId||command.commands?.[0]?.bookingId||'new-intake';let entry=pending.get(fingerprint);
   if(entry?.promise)return entry.promise;
   if(!entry){if([...pending.values()].some(e=>e.scope===scope))throw Error('A previous save is awaiting confirmation. Restore the original form values and try again before making another change.');entry={requestId:crypto.randomUUID(),scope,command};pending.set(fingerprint,entry);}
-  entry.promise=(async()=>{try{const result=await post('/command',{...entry.command,requestId:entry.requestId});pending.delete(fingerprint);renderCache=null;for(const r of result.state.records)details.set(r.id,r);return result.record;}
+  entry.promise=(async()=>{try{const result=await post('/command',{...entry.command,requestId:entry.requestId});pending.delete(fingerprint);renderCache=null;for(const r of result.state.records)details.set(r.id,r);return result.receiptIds?{...result.record,receiptIds:result.receiptIds}:result.record;}
    catch(e){if(e.status){pending.delete(fingerprint);if(e.status===409){details.clear();renderCache=null;if(command.bookingId)await detail(command.bookingId);}}throw e;}
    finally{entry.promise=null;}})();return entry.promise;
  }
@@ -140,7 +140,15 @@ export function createHttpLedgerApi(presentation,{origin,timeout=4000,retries=1,
    if(!response.headers.get('Content-Type')?.startsWith('application/pdf'))throw Error('Contract preview unavailable.');
    return {blob:await response.blob(),filename:decodeURIComponent(response.headers.get('Content-Disposition')?.split("UTF-8''")[1]||'Contract-Preview.pdf')};
   }),
-  issueReceipt:(bookingId,requestId)=>post('/documents/receipt',{bookingId,requestId},timeout),
+  async issueReceipt(bookingId,requestId){
+   const body={bookingId,requestId};
+   try{return await post('/documents/receipt',body,timeout);}
+   catch(error){
+    if(error.status||error.auth)throw error;
+    // A lost response may follow acceptance. The same ID reuses its existing lease or copy.
+    return post('/documents/receipt',body,timeout);
+   }
+  },
   emailBooking:(id,body,requestId,revision)=>post('/bookings/'+encodeURIComponent(id)+'/booking-email',body,45000,false,{'Idempotency-Key':requestId,'If-Match':String(revision)}),
   emailReminder:(id,to,requestId,revision)=>post('/bookings/'+encodeURIComponent(id)+'/reminder-email',{to},45000,false,{'Idempotency-Key':requestId,'If-Match':String(revision)}),
   emailDocument:(id,to,requestId)=>post('/documents/'+encodeURIComponent(id)+'/email',{to},45000,false,{'Idempotency-Key':requestId}),

@@ -1,10 +1,10 @@
 // Square controls for the owner: a payment link on a booking, and a review list on Payments.
 // Everything here is hidden unless the Worker says Square is configured for this owner, so the
 // locked screens are unchanged (and the pixel baselines too) until Square is switched on.
-import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
-import {paymentLinkMessage_} from './email-template.mjs?v=2.12.7';
-import {reminderFields} from './reminder-message.mjs?v=2.12.7';
-import {saveTransactionReceipts} from './documents-ui.mjs?v=2.12.7';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.8';
+import {paymentLinkMessage_} from './email-template.mjs?v=2.12.8';
+import {reminderFields} from './reminder-message.mjs?v=2.12.8';
+import {saveTransactionReceipts} from './documents-ui.mjs?v=2.12.8';
 
 const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
 const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});

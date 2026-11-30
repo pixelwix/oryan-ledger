@@ -1,16 +1,17 @@
-import {securityCost} from './day-price.mjs?v=2.12.7';
+import {securityCost} from './day-price.mjs?v=2.12.8';
 // Original page calculations/filter behavior, externalized for the SPA.
-export function mountLockedBehavior(screen, api, route, toast, record) {
+export function mountLockedBehavior(screen, api, route, toast, record, body) {
+const byId=id=>body.querySelector('#'+id);
 if (screen === 'bookings') {
 
     // Live filter chips and search functionality
     (() => {
-      const chips = document.querySelectorAll('.filter-chip');
-      const rows = document.querySelectorAll('#bookingsTableBody tr.ledger-row');
-      const searchInput = document.getElementById('bookingSearchInput');
+      const chips = body.querySelectorAll('.filter-chip');
+      const rows = body.querySelectorAll('#bookingsTableBody tr.ledger-row');
+      const searchInput = byId('bookingSearchInput');
 
       function filterRows() {
-        const activeChip = document.querySelector('.filter-chip.active');
+        const activeChip = body.querySelector('.filter-chip.active');
         const filterVal = activeChip ? activeChip.getAttribute('data-filter') : 'all';
         const query = searchInput.value.toLowerCase().trim();
 
@@ -46,13 +47,13 @@ if (screen === 'bookings') {
 if (screen === 'payments') {
 
     (() => {
-      const chips = document.querySelectorAll('.filter-chip');
-      const rows = document.querySelectorAll('#paymentsTableBody tr.ledger-row');
-      const search = document.getElementById('paymentSearch');
-      const methodSelect = document.getElementById('methodSelect');
+      const chips = body.querySelectorAll('.filter-chip');
+      const rows = body.querySelectorAll('#paymentsTableBody tr.ledger-row');
+      const search = byId('paymentSearch');
+      const methodSelect = byId('methodSelect');
 
       function filter() {
-        const activeChip = document.querySelector('.filter-chip.active');
+        const activeChip = body.querySelector('.filter-chip.active');
         const typeFilter = activeChip ? activeChip.getAttribute('data-filter') : 'all';
         const method = methodSelect.value;
         const q = search.value.toLowerCase().trim();
@@ -90,28 +91,28 @@ if (screen === 'edit-booking') {
 
     // Live calculation script
     (() => {
-      const hallInput = document.getElementById('lineHall');
-      const discountInput = document.getElementById('lineDiscount');
+      const hallInput = byId('lineHall');
+      const discountInput = byId('lineDiscount');
       const paidSoFar = record.paid;
 
-      const checkCovers = document.getElementById('checkCovers');
-      const priceCovers = document.getElementById('priceCovers');
-      const checkProjector = document.getElementById('checkProjector');
-      const priceProjector = document.getElementById('priceProjector');
-      const checkAudio = document.getElementById('checkAudio');
-      const priceAudio = document.getElementById('priceAudio');
-      const checkBar = document.getElementById('checkBar');
-      const priceBar = document.getElementById('priceBar');
-      const checkSecurity = document.getElementById('checkSecurity');
-      const priceSecurity = document.getElementById('priceSecurity');
+      const checkCovers = byId('checkCovers');
+      const priceCovers = byId('priceCovers');
+      const checkProjector = byId('checkProjector');
+      const priceProjector = byId('priceProjector');
+      const checkAudio = byId('checkAudio');
+      const priceAudio = byId('priceAudio');
+      const checkBar = byId('checkBar');
+      const priceBar = byId('priceBar');
+      const checkSecurity = byId('checkSecurity');
+      const priceSecurity = byId('priceSecurity');
 
-      const container = document.getElementById('customExtrasContainer');
-      const btnAdd = document.getElementById('btnAddCustomExtra');
+      const container = byId('customExtrasContainer');
+      const btnAdd = byId('btnAddCustomExtra');
 
-      const displayNewTotal = document.getElementById('displayNewTotal');
-      const displayBalanceAfter = document.getElementById('displayBalanceAfter');
-      const creditBanner = document.getElementById('creditWarningBanner');
-      const creditAmountText = document.getElementById('creditAmountText');
+      const displayNewTotal = byId('displayNewTotal');
+      const displayBalanceAfter = byId('displayBalanceAfter');
+      const creditBanner = byId('creditWarningBanner');
+      const creditAmountText = byId('creditAmountText');
 
       function syncCheck(check, input, defaultPrice) {
         check.addEventListener('change', () => {
@@ -140,7 +141,7 @@ if (screen === 'edit-booking') {
         if (checkBar.checked) total += parseFloat(priceBar.value) || 0;
         if (checkSecurity.checked) total += parseFloat(priceSecurity.value) || 0;
 
-        document.querySelectorAll('.custom-extra-row').forEach(row => {
+        body.querySelectorAll('.custom-extra-row').forEach(row => {
           const amtInput = row.querySelector('.custom-amount');
           if (amtInput) {
             total += parseFloat(amtInput.value) || 0;
@@ -171,7 +172,7 @@ if (screen === 'edit-booking') {
       // Add custom extra
       btnAdd.addEventListener('click', () => {
         const rows = container.querySelectorAll('.custom-extra-row');
-        if (rows.length + ['Covers','Projector','Audio','Bar','Security'].filter(k => document.getElementById('check'+k).checked).length >= 10) {
+        if (rows.length + ['Covers','Projector','Audio','Bar','Security'].filter(k => byId('check'+k).checked).length >= 10) {
           toast('Maximum of 10 total extras reached.');
           return;
         }
@@ -203,10 +204,10 @@ if (screen === 'record-payment') {
 
     (() => {
       const currentBalance = record.balance;
-      const amtInput = document.getElementById('paymentAmount');
-      const btnFull = document.getElementById('btnPayFullBalance');
-      const displayPaymentAmt = document.getElementById('displayPaymentAmt');
-      const displayRemainingAfter = document.getElementById('displayRemainingAfter');
+      const amtInput = byId('paymentAmount');
+      const btnFull = byId('btnPayFullBalance');
+      const displayPaymentAmt = byId('displayPaymentAmt');
+      const displayRemainingAfter = byId('displayRemainingAfter');
 
       function updateRemaining() {
         const amt = parseFloat(amtInput.value) || 0;
@@ -235,17 +236,17 @@ if (screen === 'record-payment') {
 if (screen === 'new-booking') {
 
     (() => {
-      const step1 = document.getElementById('step1Section');
-      const step2 = document.getElementById('step2Section');
-      const stepInd1 = document.getElementById('stepIndicator1');
-      const stepInd2 = document.getElementById('stepIndicator2');
+      const step1 = byId('step1Section');
+      const step2 = byId('step2Section');
+      const stepInd1 = byId('stepIndicator1');
+      const stepInd2 = byId('stepIndicator2');
 
-      const btnContinue = document.getElementById('btnContinueStep2');
-      const btnBack = document.getElementById('btnBackStep1');
+      const btnContinue = byId('btnContinueStep2');
+      const btnBack = byId('btnBackStep1');
 
       btnContinue.addEventListener('click', () => {
-        const guestName = document.getElementById('guestName').value.trim();
-        const guestPhone = document.getElementById('guestPhone').value.trim();
+        const guestName = byId('guestName').value.trim();
+        const guestPhone = byId('guestPhone').value.trim();
         if (!guestName || !guestPhone) {
           toast('Please enter primary guest name and phone number.');
           return;
@@ -265,23 +266,23 @@ if (screen === 'new-booking') {
       });
 
       // Live Calculation in Step 2
-      const hallInput = document.getElementById('newHallPrice');
-      const coversCheck = document.getElementById('extraCovers');
-      const projectorCheck = document.getElementById('extraProjector');
-      const audioCheck = document.getElementById('extraAudio');
-      const securityCheck = document.getElementById('extraSecurity');
-      const initialPaidInput = document.getElementById('initialPaid');
+      const hallInput = byId('newHallPrice');
+      const coversCheck = byId('extraCovers');
+      const projectorCheck = byId('extraProjector');
+      const audioCheck = byId('extraAudio');
+      const securityCheck = byId('extraSecurity');
+      const initialPaidInput = byId('initialPaid');
 
-      const displayAgreed = document.getElementById('newAgreedTotal');
-      const displayPaid = document.getElementById('newPaidPreview');
-      const displayRemaining = document.getElementById('newRemainingBalance');
+      const displayAgreed = byId('newAgreedTotal');
+      const displayPaid = byId('newPaidPreview');
+      const displayRemaining = byId('newRemainingBalance');
 
       function calculateNewTotal() {
         let total = parseFloat(hallInput.value) || 0;
         if (coversCheck.checked) total += api.intakeRates.covers;
         if (projectorCheck.checked) total += api.intakeRates.projector;
         if (audioCheck.checked) total += api.intakeRates.audio;
-        if (securityCheck.checked) { const hours = Number(document.getElementById('securityHours')?.value); total += hours > 0 ? securityCost(hours) : api.intakeRates.security; }
+        if (securityCheck.checked) { const hours = Number(byId('securityHours')?.value); total += hours > 0 ? securityCost(hours) : api.intakeRates.security; }
 
         const paid = parseFloat(initialPaidInput.value) || 0;
         const balance = Math.max(0, total - paid);

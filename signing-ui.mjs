@@ -1,9 +1,9 @@
-import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.7';
-import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.7';
-import {balanceDueDate} from './due-date.mjs?v=2.12.7';
-import {signingValues} from './signing-values.mjs?v=2.12.7';
-import {button, group, node} from './settings-controls.mjs?v=2.12.7';
-import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.7';
+import {openSigningEmbed} from './signwell-embed.mjs?v=2.12.8';
+import {signingNotice, signingTestMarker} from './signing-notice.mjs?v=2.12.8';
+import {balanceDueDate} from './due-date.mjs?v=2.12.8';
+import {signingValues} from './signing-values.mjs?v=2.12.8';
+import {button, group, node} from './settings-controls.mjs?v=2.12.8';
+import {downloadDocument, mountDocuments} from './documents-ui.mjs?v=2.12.8';
 
 export const signatureLabels = {
   preparing: 'Preparing contract', creating: 'Preparing signature request', draft: 'Checking signing fields',
@@ -97,17 +97,16 @@ export async function offerSigningReplacement({api, record, type, values, opener
   });
 }
 
-export async function mountSigning({api, record, toast}) {
+export async function mountSigning({api, record, toast, body, onMount}) {
   if (!api.signing || record.type === 'Blackout') return;
-  const menu = document.querySelector('#bookingDocumentsMenu');
-  const trigger = document.querySelector('#bookingDocumentsMenuTrigger');
-  const bar = document.querySelector('.primary-action-bar');
-  const contract = [...document.querySelectorAll('.card-title')].find(title =>
+  const menu = body.querySelector('#bookingDocumentsMenu');
+  const trigger = body.querySelector('#bookingDocumentsMenuTrigger');
+  const bar = body.querySelector('.primary-action-bar');
+  const contract = [...body.querySelectorAll('.card-title')].find(title =>
     title.textContent === 'Contract & Documents')?.closest('.card');
   if (!menu || !bar || !contract) return;
 
   let state = await api.signing(record.id);
-  if (!bar.isConnected) return;
   const controller = new AbortController();
   const viewport = matchMedia('(max-width: 768px)');
   const area = node('section', 'card booking-spaced-card signature-card');
@@ -123,7 +122,7 @@ export async function mountSigning({api, record, toast}) {
   const reference = menu.querySelector('[data-action="booking-0"]');
 
   function position() {
-    if (!bar.isConnected) return controller.abort();
+    if (!body.contains(bar)) return controller.abort();
     if (!state.request && !busy) return;
     const archiveNote = record.archived && bar.nextElementSibling?.matches('[data-booking-action-note]')
       ? bar.nextElementSibling : null;
@@ -252,7 +251,7 @@ export async function mountSigning({api, record, toast}) {
     if (state.current) {
       const contractBadge = contract.querySelector('.card-header .badge');
       if (contractBadge) contractBadge.textContent = 'Signed';
-      const bookingBadge = [...document.querySelectorAll('.booking-header-card .badge')]
+      const bookingBadge = [...body.querySelectorAll('.booking-header-card .badge')]
         .find(badge => badge.textContent.startsWith('Contract '));
       if (bookingBadge) bookingBadge.textContent = 'Contract signed';
     }
@@ -267,7 +266,7 @@ export async function mountSigning({api, record, toast}) {
       area.remove();
       return;
     }
-    if (!area.isConnected) position();
+    if (!body.contains(area)) position();
     area.replaceChildren();
     const title = node('h2', 'card-title', 'Signature');
     const invitation = current?.emails?.find(email=>email.kind === 'invitation');
@@ -402,50 +401,52 @@ export async function mountSigning({api, record, toast}) {
   }
   reference?.after(menuItem, reason);
   menu.parentElement.hidden = false;
-  viewport.addEventListener('change', position, {signal: controller.signal});
-  window.addEventListener('hashchange', () => controller.abort(), {once: true, signal: controller.signal});
-  let ticks = 0;
-  let polling = false;
-  const interacting = () => area.contains(document.activeElement) ||
-    document.querySelector('.signing-dialog[open]') || menu.hasAttribute('open');
-  async function applyPollResult(previous, next) {
-    const request = next.request;
-    if (ownerConfirmation && request?.id === ownerConfirmation.id) {
-      ownerConfirmation.status.textContent = request.status === 'completed' ? 'Countersignature confirmed.'
-        : request.status === 'declined' ? 'Decline confirmed.'
-        : request.active ? ownerConfirmation.waiting
-        : 'This signature request has closed. You can close this window and check the Signature card for details.';
-    }
-    if (JSON.stringify(next) === JSON.stringify(previous)) return;
-    state = next;
-    paint();
-    if (next.current?.documentId && next.current.documentId !== previous.current?.documentId) {
-      await mountDocuments(api, record.id, toast);
-    }
-  }
-  const poll = setInterval(async () => {
-    if (!bar.isConnected) return controller.abort();
-    ticks++;
-    const activating = ['draft','sending'].includes(state.request?.status);
-    const fastCheck = activating && !state.request.error;
-    const waiting = ['sent','viewed','bounced','waiting','finalizing'].includes(state.request?.status);
-    const checkProvider = activating || waiting && (ownerConfirmation || ticks % 6 === 0);
-    if (!state.request?.active || busy || polling || document.hidden ||
-        (!fastCheck && ticks % 3 !== 0) || (!activating && interacting())) return;
-    const previous = state;
-    polling = true;
-    try {
-      if (checkProvider) {
-        await api.signingAction(record.id,'refresh',{id:previous.request.id});
+  onMount(()=>{
+    viewport.addEventListener('change', position, {signal: controller.signal});
+    window.addEventListener('hashchange', () => controller.abort(), {once: true, signal: controller.signal});
+    let ticks = 0;
+    let polling = false;
+    const interacting = () => area.contains(document.activeElement) ||
+      document.querySelector('.signing-dialog[open]') || menu.hasAttribute('open');
+    async function applyPollResult(previous, next) {
+      const request = next.request;
+      if (ownerConfirmation && request?.id === ownerConfirmation.id) {
+        ownerConfirmation.status.textContent = request.status === 'completed' ? 'Countersignature confirmed.'
+          : request.status === 'declined' ? 'Decline confirmed.'
+          : request.active ? ownerConfirmation.waiting
+          : 'This signature request has closed. You can close this window and check the Signature card for details.';
       }
-      const next = await api.signing(record.id);
-      if (!bar.isConnected || busy || state !== previous || interacting()) return;
-      await applyPollResult(previous,next);
-    } catch {
-      // Keep the displayed state and retry from the ledger on the next tick.
-    } finally {
-      polling = false;
+      if (JSON.stringify(next) === JSON.stringify(previous)) return;
+      state = next;
+      paint();
+      if (next.current?.documentId && next.current.documentId !== previous.current?.documentId) {
+        await mountDocuments(api, record.id, toast);
+      }
     }
-  }, 10000);
-  controller.signal.addEventListener('abort', () => clearInterval(poll), {once:true});
+    const poll = setInterval(async () => {
+      if (!bar.isConnected) return controller.abort();
+      ticks++;
+      const activating = ['draft','sending'].includes(state.request?.status);
+      const fastCheck = activating && !state.request.error;
+      const waiting = ['sent','viewed','bounced','waiting','finalizing'].includes(state.request?.status);
+      const checkProvider = activating || waiting && (ownerConfirmation || ticks % 6 === 0);
+      if (!state.request?.active || busy || polling || document.hidden ||
+          (!fastCheck && ticks % 3 !== 0) || (!activating && interacting())) return;
+      const previous = state;
+      polling = true;
+      try {
+        if (checkProvider) {
+          await api.signingAction(record.id,'refresh',{id:previous.request.id});
+        }
+        const next = await api.signing(record.id);
+        if (!bar.isConnected || busy || state !== previous || interacting()) return;
+        await applyPollResult(previous,next);
+      } catch {
+        // Keep the displayed state and retry from the ledger on the next tick.
+      } finally {
+        polling = false;
+      }
+    }, 10000);
+    controller.signal.addEventListener('abort', () => clearInterval(poll), {once:true});
+  });
 }
