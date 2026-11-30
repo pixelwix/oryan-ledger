@@ -2,6 +2,9 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
+ {version:'2.12.7',date:'2026-11-29',title:'Automatic receipt PDFs',items:[
+  'The ledger now saves PDFs automatically for confirmed Square payments, deposits and deposit adjustments, direct refunds, and payments recorded when creating a booking.'
+ ]},
  {version:'2.12.6',date:'2026-11-29',title:'Signature status updates',items:[
   'The ledger now accepts SignWell notifications so signature statuses can update sooner.'
  ]},

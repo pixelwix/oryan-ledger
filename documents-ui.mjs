@@ -1,12 +1,12 @@
-import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.6';
-import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.6';
-import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.6';
-import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.6';
-import {createDocumentProgress} from './document-progress.mjs?v=2.12.6';
+import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.7';
+import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.7';
+import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.7';
+import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.7';
+import {createDocumentProgress} from './document-progress.mjs?v=2.12.7';
 const records=new WeakMap(),recordBoxes=new WeakMap();
 function remember(api,id,record){let map=records.get(api);if(!map){map=new Map();records.set(api,map);}map.set(id,record);return record;}
 const rowTemplates=new WeakMap(),rowProgress=new WeakMap(),rowStates=new WeakMap();
-import paymentScreen from './screens/record-payment.mjs?v=2.12.6';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
 function downloadPdf(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 export async function downloadDocument(api,id,toast){warmDocuments(api);const {blob,filename,preview}=await api.downloadDocument(id);downloadPdf(blob,filename);if(preview)toast('Synthetic PDF preview.');}
 export async function mountDocuments(api,id,toast){
@@ -167,7 +167,34 @@ export async function contractSheet(api,id,toast,opener=document.activeElement){
  if(operation?.promise){busy();operation.promise.then(()=>{if(!modal.isConnected)return;if(operation.result)void finish(operation.result);else if(operation.error)progress?.error(operation.error.message);else show('Saving, check Saved copies.');});}
 }
 
-export async function receiptRow(rows,transactionId){const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(transactionId||''))),id='receipt-'+[...digest].map(n=>n.toString(16).padStart(2,'0')).join('');return rows.find(r=>r.id===id)||rows.find(r=>r.kind!=='contract'&&r.preview);}
+async function receiptId(transactionId){
+ const digest=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(transactionId||'')));
+ return 'receipt-'+[...digest].map(n=>n.toString(16).padStart(2,'0')).join('');
+}
+export async function receiptRow(rows,transactionId){const id=await receiptId(transactionId);return rows.find(r=>r.id===id)||rows.find(r=>r.kind!=='contract'&&r.preview);}
+
+export async function saveTransactionReceipts(api,bookingId,transactionIds,toast){
+ if(api.mode!=='http'||api.documentsEnabled===false||!transactionIds.length)return;
+ const retryMessage='Transaction saved. Check Saved copies on the booking and use Retry if the PDF is still missing.';
+ try{
+  const ids=await Promise.all(transactionIds.map(receiptId));
+  const rows=await api.documents(bookingId);
+  const pending=rows.filter(row=>ids.includes(row.id)&&row.status!=='saved');
+  if(!pending.length)return;
+  const statuses=await Promise.all(pending.map(async row=>{
+   let result=await issueReceiptWithProgress(api,bookingId,row.id,toast);
+   // The Worker may accept the save and finish it in the background.
+   for(const delay of [2000,3000,5000,10000,20000]){
+    if(result.status!=='pending')break;
+    await new Promise(resolve=>setTimeout(resolve,delay));
+    result=await lookup(api,bookingId,row.id)||result;
+   }
+   return result.status;
+  }).map(save=>save.catch(()=>'unconfirmed')));
+  if(statuses.some(status=>status!=='saved'))toast(retryMessage);
+  await mountDocuments(api,bookingId,toast);
+ }catch{toast(retryMessage);}
+}
 
 // Receipt helpers run after money has already been committed. Never resubmit money.
 const receiptWaits=new WeakMap();

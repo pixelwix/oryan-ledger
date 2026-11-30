@@ -1,4 +1,4 @@
-import {securityCost} from './day-price.mjs?v=2.12.6';
+import {securityCost} from './day-price.mjs?v=2.12.7';
 // Original page calculations/filter behavior, externalized for the SPA.
 export function mountLockedBehavior(screen, api, route, toast, record) {
 if (screen === 'bookings') {

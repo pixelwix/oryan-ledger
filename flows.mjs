@@ -1,22 +1,22 @@
-import {mountSigning,offerSigningReplacement} from './signing-ui.mjs?v=2.12.6';
-import {mountSquare} from './square-ui.mjs?v=2.12.6';
-import {calendarIcs} from './calendar-export.mjs?v=2.12.6';
-import {downloadBlob} from './ledger-export.mjs?v=2.12.6';
-import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.12.6';
-import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.12.6';
-import {transactionSheet} from './transaction-sheet.mjs?v=2.12.6';
-import {warmDocuments} from './documents-lifecycle.mjs?v=2.12.6';
-import {refreshContractCard} from './document-state.mjs?v=2.12.6';
-import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.12.6';
-import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress} from './documents-ui.mjs?v=2.12.6';
+import {mountSigning,offerSigningReplacement} from './signing-ui.mjs?v=2.12.7';
+import {mountSquare} from './square-ui.mjs?v=2.12.7';
+import {calendarIcs} from './calendar-export.mjs?v=2.12.7';
+import {downloadBlob} from './ledger-export.mjs?v=2.12.7';
+import {mountBookingActions,openBookingAction} from './booking-actions.mjs?v=2.12.7';
+import {bookingTransactions,transactionActions} from './transaction-actions.mjs?v=2.12.7';
+import {transactionSheet} from './transaction-sheet.mjs?v=2.12.7';
+import {warmDocuments} from './documents-lifecycle.mjs?v=2.12.7';
+import {refreshContractCard} from './document-state.mjs?v=2.12.7';
+import {bookingRowBuilder,dueDate,rowVariant} from './booking-row.mjs?v=2.12.7';
+import {mountDocuments,contractSheet,downloadDocument,receiptRow,issueReceiptWithProgress,saveTransactionReceipts} from './documents-ui.mjs?v=2.12.7';
 const rentalText=w=>!w?'—':typeof w==='string'?w:[w.start,w.end].map(t=>t==='00:00'?'Midnight':`${Number(t.slice(0,2))%12||12}:${t.slice(3)} ${Number(t.slice(0,2))<12?'AM':'PM'}`).join(' – ');
-import {commandSheet} from './command-sheet.mjs?v=2.12.6';
-import {readStates} from './read-states.mjs?v=2.12.6';
-import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.12.6';
-import {money,balance} from './adapter.mjs?v=2.12.6';
-import {availableDay} from './calendar-parts.mjs?v=2.12.6';
-import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.12.6';
-import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.12.6';
+import {commandSheet} from './command-sheet.mjs?v=2.12.7';
+import {readStates} from './read-states.mjs?v=2.12.7';
+import {mountLockedBehavior} from './locked-behaviors.mjs?v=2.12.7';
+import {money,balance} from './adapter.mjs?v=2.12.7';
+import {availableDay} from './calendar-parts.mjs?v=2.12.7';
+import {dayPrice,securityCost,SECURITY_HOURLY} from './day-price.mjs?v=2.12.7';
+import {DEPOSIT_AMOUNT} from './attention-rules.mjs?v=2.12.7';
 const $=id=>document.getElementById(id);
 const val=id=>$(id).value;
 const number=id=>Number(val(id));
@@ -191,6 +191,11 @@ export async function mountFlows({api,route,go,toast,closeSheet}){
     const total=api.priceLines({hall:number('newHallPrice'),extras,discount:0}).total;
     const created=await api.createBooking({client:val('guestName'),phone:val('guestPhone'),date:val('eventDate'),type:val('eventType'),total,paid:number('initialPaid'),paymentDate:api.today,method:val('initialMethod'),...($('depositStatus').value==='Owed'?{deposit:'Owed'}:{}),...(securityOn?{notes:'Security guard: '+securityHours+' hrs @ $'+SECURITY_HOURLY+'/hr ($'+securityCost(securityHours).toFixed(2)+').'}:{}),...Object.fromEntries(standard.map(n=>[n.toLowerCase(),$('extra'+n).checked]))},{lines:{hall:number('newHallPrice'),extras,discount:0},depositStatus:val('depositStatus'),email:val('guestEmail'),guestCount:number('guestCount')});
     go('#/booking/'+created.id);
+    const transactionIds=[];
+    if(created.openingPaid>0&&created.openingDate)transactionIds.push('opening:'+created.id);
+    const deposit=created.depositTransactions?.slice(-1)[0];
+    if(deposit)transactionIds.push(deposit.id);
+    void saveTransactionReceipts(api,created.id,transactionIds,toast);
    }
   }catch(error){toast(error.message);if(api.mode==='http'){const state=readStates({states:await api.presentation('states')},()=>e.target.requestSubmit());const banner=state.show('error');e.target.prepend(banner);banner.querySelector('p').textContent=error.message;banner.querySelector('strong')?.replaceChildren(document.createTextNode(error.status===409?'Booking changed. Review the refreshed data before retrying.':'Unable to save. Your form values are kept.'));if(error.status===409){const current=await api.detail(route.id);r=current;banner.querySelector('p').textContent=error.message+' Latest agreed: '+money(current.financialTotal)+'; paid: '+money(current.paid)+'; balance: '+money(current.balance)+'. Review before retrying.';}}}
   finally{saving=false;if(submit)submit.disabled=false;}

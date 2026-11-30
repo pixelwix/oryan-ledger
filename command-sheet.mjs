@@ -1,6 +1,7 @@
 // Reuses the locked payment sheet and form controls for the mockup's action buttons.
-import paymentScreen from './screens/record-payment.mjs?v=2.12.6';
-import {readStates} from './read-states.mjs?v=2.12.6';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
+import {readStates} from './read-states.mjs?v=2.12.7';
+import {saveTransactionReceipts} from './documents-ui.mjs?v=2.12.7';
 export async function commandSheet({api,id,kind,toast,go,opener}){
  const record=await api.detail(id),sample=document.createElement('div');sample.innerHTML=paymentScreen(await api.presentation('record-payment'));
  const modal=sample.querySelector('.modal-backdrop'),form=modal.querySelector('form');modal.id='commandModal';form.id='commandForm';form.dataset.commandForm='true';
@@ -30,7 +31,13 @@ export async function commandSheet({api,id,kind,toast,go,opener}){
  form.addEventListener('submit',async e=>{e.preventDefault();e.stopPropagation();if(pending||!form.reportValidity())return;pending=true;submit.disabled=true;modal.querySelector('#read-error')?.remove();
   const payload=Object.fromEntries(Object.entries(values).map(([k,v])=>[k,k==='amount'?Number(v.value):v.value]));const command=isDeposit?'deposit':kind;
   if(kind==='depositRefund')payload.kind='refund';if(kind==='deduct')payload.kind='deduct';
-  try{await api.commands(command,id,payload);close.click();go('#/booking/'+id);}
+  try{
+   const updated=await api.commands(command,id,payload);
+   close.click();go('#/booking/'+id);
+   const transactions=isDeposit?updated.depositTransactions:kind==='refund'?updated.refunds:[];
+   const transaction=transactions?.slice(-1)[0];
+   if(transaction)void saveTransactionReceipts(api,id,[transaction.id],toast);
+  }
   catch(error){toast(error.message);const banner=readStates({states:await api.presentation('states')},()=>form.requestSubmit()).show('error');banner.querySelector('strong').textContent=error.status===409?'Booking changed. Review before retrying.':'Unable to save. Your form values are kept.';banner.querySelector('p').textContent=error.message;if(error.status===409){const latest=await api.detail(id);banner.querySelector('p').textContent+=' Latest event paid: '+api.money(latest.paid)+'; security held: '+api.money(latest.depositHeld)+'. Review before retrying.';}form.prepend(banner);}
   finally{pending=false;submit.disabled=false;}
  });

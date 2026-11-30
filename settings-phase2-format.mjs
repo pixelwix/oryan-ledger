@@ -1,4 +1,4 @@
-import {settingsError} from './settings-format.mjs?v=2.12.6';
+import {settingsError} from './settings-format.mjs?v=2.12.7';
 
 const errors={
  invalid_helper_url:'Enter the HTTPS Apps Script web app URL ending in /exec.',

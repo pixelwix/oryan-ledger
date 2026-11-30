@@ -1,9 +1,10 @@
 // Square controls for the owner: a payment link on a booking, and a review list on Payments.
 // Everything here is hidden unless the Worker says Square is configured for this owner, so the
 // locked screens are unchanged (and the pixel baselines too) until Square is switched on.
-import paymentScreen from './screens/record-payment.mjs?v=2.12.6';
-import {paymentLinkMessage_} from './email-template.mjs?v=2.12.6';
-import {reminderFields} from './reminder-message.mjs?v=2.12.6';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.7';
+import {paymentLinkMessage_} from './email-template.mjs?v=2.12.7';
+import {reminderFields} from './reminder-message.mjs?v=2.12.7';
+import {saveTransactionReceipts} from './documents-ui.mjs?v=2.12.7';
 
 const el=(tag,className,text)=>{const n=document.createElement(tag);if(className)n.className=className;if(text)n.textContent=text;return n;};
 const money=n=>'$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -214,6 +215,7 @@ async function confirmSheet({api,payment,bookingId,client,toast,go,opener,done,c
    const out=await api.squareConfirm(payment.id,bookingId);
    s.state.busy=false;s.cleanup();toast(out.duplicate?'Already recorded.':'Payment recorded.');
    window.dispatchEvent(new HashChangeEvent('hashchange'));   // re-render the screen so the table and totals show the new payment
+   if(out.transactionId)void saveTransactionReceipts(api,out.bookingId,[out.transactionId],toast);
   }catch(error){s.state.busy=false;ok.disabled=false;s.fail(error.message||'Could not record the payment.');}
  });
 }
