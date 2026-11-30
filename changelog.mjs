@@ -2,6 +2,9 @@
 // RULE: every change staff can notice adds an entry here and bumps the version (the footer number is CHANGELOG[0].version).
 // Write for staff, in plain words. Dates are YYYY-MM-DD (Chicago business date).
 export const CHANGELOG=[
+ {version:'2.12.9',date:'2026-11-30',title:'Live payment and signing indicators',items:[
+  'Owners can see when Square collects real money and when contract signing creates binding agreements. On phones, one badge indicates when both are live.'
+ ]},
  {version:'2.12.8',date:'2026-11-30',title:'Void and return PDFs, and page loading',items:[
   'Voiding or returning a payment starts saving its PDF automatically. You can still retry from Saved copies.',
   'The current page stays visible while it refreshes. When another page takes longer to open, the ledger shows a loading screen.'

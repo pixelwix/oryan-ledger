@@ -1,14 +1,14 @@
-import {signingSettings} from './settings-signing-ui.mjs?v=2.12.8';
-import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.8';
+import {signingSettings} from './settings-signing-ui.mjs?v=2.12.9';
+import {auditDescription,credentialStatus,personStatus,settingsDate,settingsError,storageWarning,visiblePeople} from './settings-format.mjs?v=2.12.9';
 
-import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.8';
-import {phase2Error} from './settings-phase2-format.mjs?v=2.12.8';
-import {settingsSections as sections} from './routes.mjs?v=2.12.8';
-import {helperSettings} from './settings-helper-ui.mjs?v=2.12.8';
-import {emailSettings} from './settings-email-ui.mjs?v=2.12.8';
-import {healthSettings} from './settings-health-ui.mjs?v=2.12.8';
-import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.8';
-import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.8';
+import {node,button,group,heading,field} from './settings-controls.mjs?v=2.12.9';
+import {phase2Error} from './settings-phase2-format.mjs?v=2.12.9';
+import {settingsSections as sections} from './routes.mjs?v=2.12.9';
+import {helperSettings} from './settings-helper-ui.mjs?v=2.12.9';
+import {emailSettings} from './settings-email-ui.mjs?v=2.12.9';
+import {healthSettings} from './settings-health-ui.mjs?v=2.12.9';
+import {wordingSettings} from './settings-wording-ui.mjs?v=2.12.9';
+import {wordingError,wordingPath} from './settings-wording-format.mjs?v=2.12.9';
 
 const phase2={helper:helperSettings,email:emailSettings,health:healthSettings,wording:wordingSettings,signing:signingSettings};
 const squarePath='/settings/square';
@@ -195,10 +195,11 @@ export async function mountSettings({api,auth,route,access,actor,signal,toast,re
   }
  }
 
- function change(path,method,body,{handle,message='Saved',reload=true,errorMessage}={}){
+ function change(path,method,body,{handle,message='Saved',reload=true,errorMessage,onSaved}={}){
   return write(()=>apiCall(path,method,body),handle,async response=>{
    if(path.startsWith(squarePath))result=null;
-   if(response.environment)refresh(response.environment);
+   if(response.environment)refresh({environment:response.environment});
+   onSaved?.(response);
    handle?.close(true);
    if(reload)await load();
    else if(path==='/sessions/revoke-all'){await auth.signOut();location.reload();}
@@ -208,7 +209,7 @@ export async function mountSettings({api,auth,route,access,actor,signal,toast,re
 
  const renderSection=phase2[route.section];
  if(renderSection)content.classList.add(route.section==='wording'?'settings-wording':'settings-phase2');
- const section=renderSection?.({content,banner,apiCall,write,change,modal,confirm,actor,mask,showError,load,signal,toast,guardNavigation,route,access});
+ const section=renderSection?.({content,banner,apiCall,write,change,modal,confirm,actor,mask,showError,load,signal,toast,guardNavigation,route,access,refresh});
 
  function confirm(title,message,label,action){
   modal(title,[node('p','',message)],label,action);
@@ -422,7 +423,7 @@ export async function mountSettings({api,auth,route,access,actor,signal,toast,re
    square=await apiCall(squarePath);
    signal.throwIfAborted();
    renderSquare();
-   await refresh(square.environment);
+   await refresh({environment:square.environment});
    return;
   }
   const data=await apiCall('/settings/users');

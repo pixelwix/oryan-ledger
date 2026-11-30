@@ -3,7 +3,7 @@ export function settingsAccess(identity, overview) {
  return {owner:identity?.isOwner===true||elevated,elevated};
 }
 
-export function syncSettingsChrome(body,{owner,active=false,production=false}) {
+export function syncSettingsChrome(body,{owner,active=false,production=false,liveSigning=false}) {
  body.classList.toggle('settings-enabled',owner);
  const desktop=body.querySelector('.nav-tabs');
  // Phones: Settings is a round icon next to the theme switcher, never a bottom-nav slot.
@@ -31,12 +31,30 @@ export function syncSettingsChrome(body,{owner,active=false,production=false}) {
    if(active)link.setAttribute('aria-current','page');else link.removeAttribute('aria-current');
   }
  }
- let strip=body.querySelector('.production-strip');
- if(!owner||!production){strip?.remove();return;}
- if(!strip){
-  strip=document.createElement('div');
-  strip.className='production-strip';
-  strip.textContent='Production: real money';
-  body.querySelector('.mobile-top-bar,.main-content')?.after(strip);
+ const paymentLabel='Production payments collect real money';
+ const signingLabel='Contract signing is live: signed agreements are binding';
+ for(const header of body.querySelectorAll('.app-header,.mobile-top-bar')){
+  const mobile=header===bar;
+  const chips=[];
+  if(owner){
+   if(mobile&&production&&liveSigning)chips.push(['Live',paymentLabel+'. '+signingLabel]);
+   else{
+    if(production)chips.push([mobile?'Pay':'Real money',paymentLabel]);
+    if(liveSigning)chips.push([mobile?'Sign':'Real signing',signingLabel]);
+   }
+  }
+  const previous=[...header.querySelectorAll('.production-chip')];
+  if(previous.length===chips.length&&previous.every((chip,index)=>chip.title===chips[index][1]))continue;
+  for(const chip of previous)chip.remove();
+  const theme=header.querySelector('.theme-toggle-btn');
+  for(const [label,title] of chips){
+   const badge=document.createElement('span');
+   badge.className='badge badge-due production-chip';
+   badge.textContent=label;
+   badge.title=title;
+   badge.setAttribute('role','status');
+   badge.setAttribute('aria-label',title);
+   theme?.before(badge);
+  }
  }
 }

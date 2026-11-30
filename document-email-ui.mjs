@@ -1,5 +1,5 @@
-import paymentScreen from './screens/record-payment.mjs?v=2.12.8';
-import {validDocumentEmail} from './document-email-address.mjs?v=2.12.8';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.9';
+import {validDocumentEmail} from './document-email-address.mjs?v=2.12.9';
 
 const drafts = new WeakMap();
 const opening = new WeakSet();

@@ -1,12 +1,12 @@
-import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.8';
-import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.8';
-import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.8';
-import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.8';
-import {createDocumentProgress} from './document-progress.mjs?v=2.12.8';
+import {addDocumentEmail,isReferenceDetail} from './document-email-ui.mjs?v=2.12.9';
+import {paymentMethods,togglePaymentMethod} from './payment-method.mjs?v=2.12.9';
+import {pollDocuments,stopDocumentsPoll,warmDocuments,BACKGROUND_MESSAGE,documentOperation,finishDocumentOperation,STILL_SAVING} from './documents-lifecycle.mjs?v=2.12.9';
+import {contractAllowed,schedulePassed,outdatedContract,refreshContractCard} from './document-state.mjs?v=2.12.9';
+import {createDocumentProgress} from './document-progress.mjs?v=2.12.9';
 const records=new WeakMap(),recordBoxes=new WeakMap();
 function remember(api,id,record){let map=records.get(api);if(!map){map=new Map();records.set(api,map);}map.set(id,record);return record;}
 const rowTemplates=new WeakMap(),rowProgress=new WeakMap(),rowStates=new WeakMap();
-import paymentScreen from './screens/record-payment.mjs?v=2.12.8';
+import paymentScreen from './screens/record-payment.mjs?v=2.12.9';
 function downloadPdf(blob,filename){const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=filename;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);}
 export async function downloadDocument(api,id,toast){warmDocuments(api);const {blob,filename,preview}=await api.downloadDocument(id);downloadPdf(blob,filename);if(preview)toast('Synthetic PDF preview.');}
 export async function mountDocuments(api,id,toast,{body=document.body,onMount}={}){

@@ -1,5 +1,5 @@
-import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.8';
-import {signingTestMarker} from './signing-notice.mjs?v=2.12.8';
+import {actions, badge, button, card, checkbox, field, group, heading, node, statusRow} from './settings-controls.mjs?v=2.12.9';
+import {signingTestMarker} from './signing-notice.mjs?v=2.12.9';
 
 const path = '/settings/signing';
 const signingError = error => ({
@@ -9,7 +9,8 @@ const signingError = error => ({
   settings_changed: 'Signing settings changed. Refresh and review your changes.'
 })[error.code] || 'Signing settings could not be saved.';
 
-export function signingSettings({content, banner, apiCall, modal, change, write, toast}) {
+export function signingSettings({content, banner, apiCall, modal, change, write, toast, refresh}) {
+  const updateChip = ({config}) => refresh({liveSigning: config.enabled === true && config.mode === 'live'});
   return ({config, keySet, owners, lastCheck}) => {
     const enabled = checkbox('Enable signing', config.enabled, desired => {
       enabled.querySelector('input').checked = desired;
@@ -82,6 +83,7 @@ export function signingSettings({content, banner, apiCall, modal, change, write,
         (next === 'live' ? 'New requests will use live signing.' : 'New test requests are not legally binding.'))],
       'Re-sign in', handle => write(() => apiCall(path, 'PUT', {mode:next}), handle, result => {
         mode = result.config.mode;
+        updateChip(result);
         renderMode();
         handle.close(true);
         toast('Signing switched to ' + mode + ' mode.');
@@ -103,7 +105,7 @@ export function signingSettings({content, banner, apiCall, modal, change, write,
       const apiKey = key.value.trim();
       change(path, 'PUT', {enabled: enabled.querySelector('input').checked, ownerEmail: owner.value,
         senderName: sender.value.trim(), testMailbox: mailbox.value.trim(), ownerName: name.value, ownerTitle: title.value, expiryDays: Number(expiry.value), remindBeforeDays: Number(remind.value),
-        ...(apiKey ? {apiKey} : {})}, {message:'Signing settings saved.', errorMessage:signingError});
+        ...(apiKey ? {apiKey} : {})}, {message:'Signing settings saved.', errorMessage:signingError, onSaved:updateChip});
     });
     const accountField = field('Account email (read-only)', 'signing-owner-email', account);
     accountField.append(node('small', 'muted', 'From the selected Owner account'));
